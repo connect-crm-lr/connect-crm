@@ -174,6 +174,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
             {abaAtiva === 'Interações' && (
               <AbaInteracoes
                 idCliente={cliente.id}
+                clienteAtivo={cliente.ativo}
                 modalAberto={modalInteracao}
                 onAbrirModal={() => setModalInteracao(true)}
                 onFecharModal={() => setModalInteracao(false)}

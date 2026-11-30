@@ -15,7 +15,7 @@ const textoTipo = (valor) => TIPOS.find((t) => t.valor === valor)?.texto ?? valo
 
 // Aba Interações da ficha: conversas já realizadas com o cliente (lista + Registrar interação).
 // A ficha controla a abertura do modal, porque o botão do topo também o abre.
-export default function AbaInteracoes({ idCliente, modalAberto, onAbrirModal, onFecharModal }) {
+export default function AbaInteracoes({ idCliente, clienteAtivo, modalAberto, onAbrirModal, onFecharModal }) {
   const [interacoes, setInteracoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -36,7 +36,8 @@ export default function AbaInteracoes({ idCliente, modalAberto, onAbrirModal, on
 
   return (
     <div>
-      <button style={s.btnAcao} onClick={onAbrirModal}>+ Registrar interação</button>
+      {/* Cliente inativo só consulta o histórico: sem novo registro, como no topo da ficha. */}
+      {clienteAtivo && <button style={s.btnAcao} onClick={onAbrirModal}>+ Registrar interação</button>}
       {erro && <p role="alert" style={s.erro}>{erro}</p>}
       {carregando && <p style={s.placeholder}>Carregando interações...</p>}
       {!carregando && !erro && ordenadas.length === 0 && <p style={s.placeholder}>Nenhuma interação registrada.</p>}
