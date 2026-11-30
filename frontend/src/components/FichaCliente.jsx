@@ -34,6 +34,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
   const [pedidos, setPedidos] = useState([]);
   const [carregandoPedidos, setCarregandoPedidos] = useState(true);
   const [erroPedidos, setErroPedidos] = useState('');
+  const [modalInteracao, setModalInteracao] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -58,6 +59,12 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
     // wa.me/<telefone> exatamente como gravado (já tem o DDI 55), sem acrescentar nada.
     const mensagem = encodeURIComponent(`Olá ${cliente.nome}, tudo bem?`);
     window.open(`https://wa.me/${cliente.telefone}?text=${mensagem}`, '_blank', 'noopener,noreferrer');
+  };
+
+  // Atalho do topo: vai para a aba Interações com o modal da própria aba já aberto.
+  const abrirRegistroInteracao = () => {
+    setAbaAtiva('Interações');
+    setModalInteracao(true);
   };
 
   // Desativar pode ser recusado pela API (pedido em aberto ou negociação em andamento): mostra a mensagem dela.
@@ -108,6 +115,9 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
           </div>
 
           <div style={styles.acoes}>
+            {cliente.ativo && (
+              <button onClick={abrirRegistroInteracao} style={styles.btnAcao}>Registrar interação</button>
+            )}
             <button onClick={() => onEditar(cliente)} style={styles.btnAcao}>Editar</button>
             <button onClick={alterarSituacao} style={cliente.ativo ? styles.btnPerigo : styles.btnAcao}>
               {cliente.ativo ? 'Desativar' : 'Reativar'}
@@ -161,7 +171,14 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
               </div>
             )}
 
-            {abaAtiva === 'Interações' && <AbaInteracoes idCliente={cliente.id} />}
+            {abaAtiva === 'Interações' && (
+              <AbaInteracoes
+                idCliente={cliente.id}
+                modalAberto={modalInteracao}
+                onAbrirModal={() => setModalInteracao(true)}
+                onFecharModal={() => setModalInteracao(false)}
+              />
+            )}
             {abaAtiva === 'Follow-ups' && <AbaFollowUps idCliente={cliente.id} />}
             {abaAtiva === 'Pedidos' && (
               <AbaPedidos
@@ -202,7 +219,7 @@ const styles = {
   btnWhatsApp: {
     display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#10B981', color: 'white', border: 'none', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', fontWeight: '500'
   },
-  acoes: { display: 'flex', gap: '0.5rem', marginBottom: '1rem' },
+  acoes: { display: 'flex', flexWrap: 'wrap', columnGap: '0.5rem', marginBottom: '1rem' },
   btnPerigo: { backgroundColor: 'transparent', border: '1px solid #DC2626', color: '#DC2626', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', marginBottom: '1rem' },
   erro: { color: '#DC2626', fontSize: '0.8rem', margin: '0 0 1rem 0' },
   tabsContainer: {
