@@ -14,11 +14,11 @@ const TIPOS = [
 const textoTipo = (valor) => TIPOS.find((t) => t.valor === valor)?.texto ?? valor;
 
 // Aba Interações da ficha: conversas já realizadas com o cliente (lista + Registrar interação).
-export default function AbaInteracoes({ idCliente }) {
+// A ficha controla a abertura do modal, porque o botão do topo também o abre.
+export default function AbaInteracoes({ idCliente, clienteAtivo, modalAberto, onAbrirModal, onFecharModal }) {
   const [interacoes, setInteracoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
-  const [modalAberto, setModalAberto] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -36,7 +36,8 @@ export default function AbaInteracoes({ idCliente }) {
 
   return (
     <div>
-      <button style={s.btnAcao} onClick={() => setModalAberto(true)}>+ Registrar interação</button>
+      {/* Cliente inativo só consulta o histórico: sem novo registro, como no topo da ficha. */}
+      {clienteAtivo && <button style={s.btnAcao} onClick={onAbrirModal}>+ Registrar interação</button>}
       {erro && <p role="alert" style={s.erro}>{erro}</p>}
       {carregando && <p style={s.placeholder}>Carregando interações...</p>}
       {!carregando && !erro && ordenadas.length === 0 && <p style={s.placeholder}>Nenhuma interação registrada.</p>}
@@ -56,9 +57,9 @@ export default function AbaInteracoes({ idCliente }) {
       {modalAberto && (
         <ModalInteracao
           idCliente={idCliente}
-          onClose={() => setModalAberto(false)}
+          onClose={onFecharModal}
           onSaved={(nova) => {
-            setModalAberto(false);
+            onFecharModal();
             setInteracoes((atual) => [...atual, nova]);
           }}
         />
