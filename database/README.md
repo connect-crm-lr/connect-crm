@@ -7,7 +7,7 @@ PostgreSQL 17 rodando no Docker (container `connect-crm-db`). As tabelas são cr
 | `docker-compose.yml` | sobe o container do banco |
 | `.env.example` | modelo do `.env` com usuário, senha, nome do banco e porta |
 | `.env` | credenciais locais (**fora do Git**) |
-| `scripts/` | backup e restauração do banco |
+| `scripts/` | backup, restauração e criação do usuário da aplicação |
 | `backups/` | arquivos gerados pelo backup (**fora do Git**, criada pelo script) |
 
 ## Subir o banco
@@ -17,6 +17,91 @@ cd database
 cp .env.example .env      # Windows: copy .env.example .env  — depois ajuste a senha
 docker compose up -d
 ```
+
+---
+
+## Usuário da aplicação (privilégio mínimo)
+
+O banco é usado por dois usuários:
+
+| Usuário | Quem usa | O que pode fazer |
+|---|---|---|
+| dono do banco (`POSTGRES_USER`; no Neon, o usuário do projeto) | só o Flyway, nas migrations | criar, alterar e apagar tabelas |
+| `connectcrm_app` | a aplicação, no dia a dia | `SELECT`, `INSERT`, `UPDATE` e `DELETE` nas tabelas; usar as sequences |
+
+**Por que separar:** se a aplicação for explorada (SQL injection, senha vazada, erro de código), o invasor não consegue apagar nem alterar tabelas. O `connectcrm_app` não tem `CREATE` no schema `public`, `DROP`, `ALTER` nem `TRUNCATE`, e não acessa o histórico do Flyway (`flyway_schema_history`). Ele ainda pode criar tabelas temporárias, que o PostgreSQL libera para qualquer usuário e que somem ao fim da conexão.
+
+O script [`scripts/criar-usuario-app.sql`](scripts/criar-usuario-app.sql) cria o usuário e dá os privilégios, inclusive para as tabelas que migrations futuras criarem. Rode **depois das migrations** (suba o back-end uma vez com o dono). A senha é informada na hora e **nunca** vai para o Git; use uma senha longa e aleatória, diferente da do dono.
+
+### Banco local (Docker)
+
+Na **raiz do repositório**, com o container `connect-crm-db` rodando. Troque `connectcrm` e `connect_crm` se o seu `.env` usar outro usuário ou outro nome de banco.
+
+```bash
+# Linux / WSL / Git Bash
+read -rs -p "Senha do connectcrm_app: " SENHA_APP; echo
+docker exec -i connect-crm-db psql -U connectcrm -d connect_crm \
+  -v senha_app="$SENHA_APP" < database/scripts/criar-usuario-app.sql
+unset SENHA_APP
+```
+
+```powershell
+# Windows (PowerShell): o arquivo é copiado para o container, sem passar pelo terminal
+docker cp .\database\scripts\criar-usuario-app.sql connect-crm-db:/tmp/criar-usuario-app.sql
+$senha = Read-Host "Senha do connectcrm_app"
+docker exec connect-crm-db psql -U connectcrm -d connect_crm -v senha_app="$senha" -f /tmp/criar-usuario-app.sql
+Remove-Variable senha
+```
+
+No fim deve aparecer `Usuario connectcrm_app pronto no banco connect_crm`.
+
+### Neon (produção)
+
+Crie o usuário **por SQL**, com o script ou o SQL abaixo. Não use o botão de criar role do console: usuários criados pelo console, pela CLI ou pela API do Neon entram no grupo `neon_superuser` e poderiam alterar o banco (o script para se encontrar um `connectcrm_app` assim).
+
+**Com psql (recomendado)**, usando a *connection string* do dono, sem pooler, com `sslmode=require`. Deixe a senha do dono fora do comando: o psql pergunta.
+
+```bash
+read -rs -p "Senha do connectcrm_app: " SENHA_APP; echo
+psql "host=<host-do-neon> dbname=<banco> user=<dono> sslmode=require" \
+  -v senha_app="$SENHA_APP" -f database/scripts/criar-usuario-app.sql
+unset SENHA_APP
+```
+
+**Pelo SQL Editor do Neon:** o editor não entende os comandos do psql (`\set`, `\gexec`, `:'senha_app'`), então rode o SQL abaixo, conectado como o dono, trocando `<senha>`, `<banco>` e `<dono>`. Não salve o texto com a senha em nenhum arquivo.
+
+```sql
+CREATE ROLE connectcrm_app LOGIN PASSWORD '<senha>';
+
+GRANT CONNECT ON DATABASE <banco> TO connectcrm_app;
+GRANT USAGE ON SCHEMA public TO connectcrm_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO connectcrm_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO connectcrm_app;
+REVOKE ALL ON TABLE public.flyway_schema_history FROM connectcrm_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE <dono> IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO connectcrm_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE <dono> IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO connectcrm_app;
+```
+
+### Variáveis do back-end
+
+| Variável | Valor | Sem ela |
+|---|---|---|
+| `SPRING_DATASOURCE_USERNAME` | `connectcrm_app` | usa `POSTGRES_USER` |
+| `SPRING_DATASOURCE_PASSWORD` | senha do `connectcrm_app` | usa `POSTGRES_PASSWORD` |
+| `SPRING_FLYWAY_USER` | dono do banco | usa o usuário do datasource |
+| `SPRING_FLYWAY_PASSWORD` | senha do dono | usa a senha do datasource |
+
+No ambiente local, coloque as quatro no `database/.env` (modelo no `.env.example`). Em produção, defina como variáveis de ambiente do serviço, junto com `SPRING_DATASOURCE_URL` (no Neon, com `?sslmode=require`).
+
+**Defina as quatro juntas.** Só com as do datasource, o Flyway tentaria rodar as migrations com o `connectcrm_app` e o back-end não subiria. Sem nenhuma delas, tudo continua como antes, com o dono.
+
+### Mudar a senha ou refazer os privilégios
+
+- Rodar o script de novo refaz os privilégios, mas **não troca a senha**. Para trocar, conectado como o dono, use `\password connectcrm_app` no psql.
+- **Depois de restaurar um backup, rode o script de novo.** O backup não guarda privilégios, e as tabelas recriadas (inclusive o histórico do Flyway) recebem os privilégios padrão.
+- Num banco novo (por exemplo, depois de `docker compose down -v`), suba o back-end só com o dono (as quatro variáveis comentadas), rode o script e então ative as variáveis.
 
 ---
 
