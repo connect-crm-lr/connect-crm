@@ -32,5 +32,9 @@ USER connectcrm
 
 EXPOSE 8080
 
-# JAVA_OPTS permite ajustar a memória no servidor, ex.: -XX:MaxRAMPercentage=75
+# Memória: a JVM usa até 75% da RAM do container (plano grátis do Render tem 512 MB).
+# Para mudar no servidor, defina a variável JAVA_TOOL_OPTIONS (ou JAVA_OPTS para opções extras).
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+
+# JAVA_OPTS permite acrescentar opções da JVM no servidor, sem reconstruir a imagem.
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
