@@ -1,9 +1,58 @@
 /* Estilos globais do Connect CRM */
 
+/* Fontes da marca: Cormorant Garamond (títulos) e Source Sans 3 (todo o resto). */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap');
+
+/* ---------- Tokens de design (paleta de mostruário) ----------
+   Base: índigo + linho. Cada cor de destaque tem UM papel:
+   vinho = atenção, erro, estoque baixo, ação destrutiva e item ativo do menu
+   musgo = concluído, pago, fechada, sucesso
+   ocre  = em espera: em aberto, aguardando resposta, atrasado leve */
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color: #111827;
-  background-color: #F3F4F6;
+  --indigo: #1f2f58;
+  --indigo-2: #263a6b;
+  --indigo-3: #3c548f;
+  --indigo-claro: #c9d3ee;
+
+  --linho: #efe9df;
+  --papel: #f8f5ef;
+  --campo: #fffdf9;
+  --borda: #e1d8c9;
+  --borda-forte: #cbbfab;
+  --fio: #d9d0c2;
+
+  --texto: #22211f;
+  --texto-suave: #6d675e;
+  --texto-fraco: #8a8275;
+
+  --vinho: #7a2836;
+  --vinho-fundo: #f4e4e6;
+  --musgo: #4f6b4a;
+  --musgo-fundo: #e6ede3;
+  --ocre: #a8823f;
+  --ocre-fundo: #f5ecd9;
+  --cinza-etapa: #8a93ad;
+  --zap: #2f8a57;
+
+  --cor-primaria: var(--indigo);
+  --cor-primaria-hover: var(--indigo-2);
+  --cor-erro: var(--vinho);
+  --cor-sucesso: var(--musgo);
+  --cor-atencao: var(--ocre);
+  --fundo: var(--linho);
+  --superficie: var(--papel);
+
+  --fonte-titulo: 'Cormorant Garamond', Georgia, serif;
+  --fonte-texto: 'Source Sans 3', system-ui, 'Segoe UI', sans-serif;
+
+  --raio: 4px;
+  --raio-botao: 3px;
+  --sombra-card: 0 10px 24px -22px rgb(0 0 0 / 0.6);
+  --sombra-modal: 0 30px 60px -30px rgb(0 0 0 / 0.55);
+
+  font-family: var(--fonte-texto);
+  color: var(--texto);
+  background-color: var(--fundo);
   color-scheme: light; /* sempre tema claro, mesmo com o Windows no modo escuro */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -18,6 +67,10 @@
 body {
   margin: 0;
   min-width: 320px;
+  /* trama bem sutil de linho */
+  background-image:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.018) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.014) 0 1px, transparent 1px 4px);
 }
 
 #root {
@@ -30,4 +83,38 @@ select,
 textarea,
 button {
   font: inherit;
+}
+
+/* Números sempre na fonte de texto, com dígitos alinhados (nunca na serifada). */
+.numero {
+  font-family: var(--fonte-texto);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Faixa listrada da borda do tecido (ourela) */
+.ourela {
+  height: 6px;
+  background: repeating-linear-gradient(90deg,
+    var(--vinho) 0 16px, var(--linho) 16px 18px,
+    var(--indigo-3) 18px 34px, var(--linho) 34px 36px,
+    var(--musgo) 36px 46px, var(--linho) 46px 48px);
+  opacity: 0.85;
+}
+
+/* Logo: a costura se desenha uma vez quando o componente recebe "animar" */
+.logo-costura-guia {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: logo-costura 1.8s 0.3s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+@keyframes logo-costura {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-costura-guia {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
