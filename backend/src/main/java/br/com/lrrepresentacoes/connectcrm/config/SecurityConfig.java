@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Segurança da API com JWT (decisão da equipe em 03/11):
  * - /auth/** é liberado (é onde se faz o login);
+ * - GET /actuator/health é liberado (health check);
  * - todo o resto exige o cabeçalho "Authorization: Bearer <token>";
  * - sem sessão no servidor (stateless): cada requisição se identifica pelo token.
  */
@@ -42,6 +43,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rotas -> rotas
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/auth/**", "/error").permitAll()
+                        // Health check (Docker Compose, Render): único endpoint do Actuator sem token.
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(jwt -> jwt
                         .jwt(Customizer.withDefaults())
