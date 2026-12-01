@@ -15,6 +15,12 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}
     username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER}}
     password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
+    # Pool pequeno para o plano grátis (Render 512 MB + Neon que dorme após 5 min sem conexão):
+    # sem conexões ociosas guardadas (minimum-idle 0), o Neon consegue dormir com a API ligada.
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000 # 60 s, em milissegundos
 
   # Migrations: precisam do dono do banco, que pode criar e alterar tabelas.
   # Sem SPRING_FLYWAY_USER/PASSWORD, usa o mesmo usuário do datasource.
