@@ -8,11 +8,20 @@ spring:
       - optional:file:../database/.env[.properties]
       - optional:file:./database/.env[.properties]
 
+  # Usuário da aplicação: só lê e grava dados (database/scripts/criar-usuario-app.sql).
+  # Sem SPRING_DATASOURCE_USERNAME/PASSWORD, usa o dono do banco.
   datasource:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB}
-    username: ${POSTGRES_USER}
-    password: ${POSTGRES_PASSWORD}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
 
+  # Migrations: precisam do dono do banco, que pode criar e alterar tabelas.
+  # Sem SPRING_FLYWAY_USER/PASSWORD, usa o mesmo usuário do datasource.
+  flyway:
+    user: ${SPRING_FLYWAY_USER:${spring.datasource.username}}
+    password: ${SPRING_FLYWAY_PASSWORD:${spring.datasource.password}}
+
+  # O Hibernate nunca cria nem altera tabelas (validate): quem faz isso é o Flyway.
   jpa:
     open-in-view: false
     hibernate:
