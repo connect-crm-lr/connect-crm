@@ -40,7 +40,37 @@ class ObservabilidadeIntegracaoTest {
     void health_semToken_responde200SoComOStatus() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
+                // "groups" é o Actuator avisando que existe o grupo liveness; nenhum componente aparece sem token.
+                .andExpect(content().json("{\"groups\":[\"liveness\"],\"status\":\"UP\"}", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void liveness_semToken_responde200SoComOStatus() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
                 .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void liveness_naoConsultaOBanco_mesmoParaUsuarioLogado() throws Exception {
+        // O grupo liveness só tem o indicador "ping": sem db, para não acordar o Neon.
+        mockMvc.perform(get("/actuator/health/liveness").header("Authorization", "Bearer " + token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.ping.status").value("UP"))
+                .andExpect(jsonPath("$.components.db").doesNotExist())
+                .andExpect(jsonPath("$.components.diskSpace").doesNotExist());
+    }
+
+    @Test
+    void liveness_liberadoSoParaGet_postSemTokenResponde401() throws Exception {
+        mockMvc.perform(post("/actuator/health/liveness"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void healthDeOutroGrupo_semToken_continuaExigindoToken() throws Exception {
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

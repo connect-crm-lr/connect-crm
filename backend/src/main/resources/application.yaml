@@ -46,9 +46,13 @@ management:
   endpoint:
     health:
       show-components: when-authorized
-      # Sem os grupos liveness/readiness: sem token, a resposta é só {"status":"UP"}.
+      # Grupo liveness (GET /actuator/health/liveness): só o indicador "ping" (JVM de pé), NÃO consulta o banco,
+      # então o Render pode verificá-lo sem acordar o Neon. SecurityConfig libera só essa rota, sem token.
       probes:
         enabled: false
+      group:
+        liveness:
+          include: ping
 
 # Cada linha de log de uma requisição leva o ID dela (RequestIdFilter).
 logging:
