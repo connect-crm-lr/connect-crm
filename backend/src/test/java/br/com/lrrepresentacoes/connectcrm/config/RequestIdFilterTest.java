@@ -3,6 +3,8 @@ package br.com.lrrepresentacoes.connectcrm.config;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -50,6 +52,40 @@ class RequestIdFilterTest {
 
         String id = resposta.getHeader("X-Request-Id");
         assertThat(UUID.fromString(id).toString()).isEqualTo(id);
+    }
+
+    @Test
+    void cabecalhoNoLimiteDe64_eMantido() throws Exception {
+        String noLimite = "Ab0._-" + "x".repeat(58);
+        requisicao.addHeader("X-Request-Id", noLimite);
+
+        filtro.doFilter(requisicao, resposta, (req, res) -> { });
+
+        assertThat(noLimite).hasSize(64);
+        assertThat(resposta.getHeader("X-Request-Id")).isEqualTo(noLimite);
+    }
+
+    @Test
+    void cabecalhoComMaisDe64_viraUuidNoLogENaResposta() throws Exception {
+        assertTrocadoPorUuid("x".repeat(65));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"com espaco", "acentuação", "a/b", "id;drop", "linha\nfalsa", "fim\n"})
+    void cabecalhoComCaractereInvalido_viraUuidNoLogENaResposta(String recebido) throws Exception {
+        assertTrocadoPorUuid(recebido);
+    }
+
+    private void assertTrocadoPorUuid(String recebido) throws Exception {
+        requisicao.addHeader("X-Request-Id", recebido);
+        AtomicReference<String> noMdc = new AtomicReference<>();
+
+        filtro.doFilter(requisicao, resposta, (req, res) -> noMdc.set(MDC.get("requestId")));
+
+        String id = resposta.getHeader("X-Request-Id");
+        assertThat(id).isNotEqualTo(recebido);
+        assertThat(UUID.fromString(id).toString()).isEqualTo(id);
+        assertThat(noMdc.get()).isEqualTo(id);
     }
 
     @Test
