@@ -48,18 +48,25 @@ unset SENHA_APP
 ```powershell
 # Windows (PowerShell): o arquivo é copiado para o container, sem passar pelo terminal
 docker cp .\database\scripts\criar-usuario-app.sql connect-crm-db:/tmp/criar-usuario-app.sql
-$senha = Read-Host "Senha do connectcrm_app"
+$s = Read-Host "Senha do connectcrm_app (so letras e numeros)" -AsSecureString
+$senha = [Net.NetworkCredential]::new('', $s).Password
 docker exec connect-crm-db psql -U connectcrm -d connect_crm -v senha_app="$senha" -f /tmp/criar-usuario-app.sql
-Remove-Variable senha
+Remove-Variable senha, s
 ```
 
-No fim deve aparecer `Usuario connectcrm_app pronto no banco connect_crm`.
+No PowerShell, **use só letras e números na senha**: o PowerShell 5.1 altera aspas ao passar o valor para o Docker, e a senha gravada ficaria diferente da digitada.
+
+No fim deve aparecer `Usuario connectcrm_app pronto no banco "connect_crm"`.
+
+Enquanto o comando roda, a senha passada em `-v senha_app` fica visível na lista de processos: não rode o script numa máquina compartilhada.
 
 ### Neon (produção)
 
 Crie o usuário **por SQL**, com o script ou o SQL abaixo. Não use o botão de criar role do console: usuários criados pelo console, pela CLI ou pela API do Neon entram no grupo `neon_superuser` e poderiam alterar o banco (o script para se encontrar um `connectcrm_app` assim).
 
-**Com psql (recomendado)**, usando a *connection string* do dono, sem pooler, com `sslmode=require`. Deixe a senha do dono fora do comando: o psql pergunta.
+**Conexão direta:** rode o script e as migrations pelo host **sem `-pooler`**. O Flyway usa a URL do datasource; se a aplicação usar o host com `-pooler`, defina a variável de ambiente `SPRING_FLYWAY_URL` com a URL direta (também com `?sslmode=require`).
+
+**Com psql (recomendado)**, usando os dados de conexão do dono, com `sslmode=require`. Deixe a senha do dono fora do comando: o psql pergunta.
 
 ```bash
 read -rs -p "Senha do connectcrm_app: " SENHA_APP; echo
@@ -68,7 +75,11 @@ psql "host=<host-do-neon> dbname=<banco> user=<dono> sslmode=require" \
 unset SENHA_APP
 ```
 
-**Pelo SQL Editor do Neon:** o editor não entende os comandos do psql (`\set`, `\gexec`, `:'senha_app'`), então rode o SQL abaixo, conectado como o dono, trocando `<senha>`, `<banco>` e `<dono>`. Não salve o texto com a senha em nenhum arquivo.
+**Pelo SQL Editor do Neon (só se não der para usar o psql):** o editor não entende os comandos do psql (`\set`, `\gexec`, `:'senha_app'`), então rode o SQL abaixo, conectado como o dono, trocando `<senha>`, `<banco>` e `<dono>`. Não salve o texto com a senha em nenhum arquivo. Atenção:
+
+- ao rodar de novo, o `CREATE ROLE` falha porque o usuário já existe: pule essa linha;
+- este SQL **não** confere se um `connectcrm_app` já existente tem privilégios extras (o script confere);
+- a senha pode ficar guardada no histórico do editor.
 
 ```sql
 CREATE ROLE connectcrm_app LOGIN PASSWORD '<senha>';
@@ -96,6 +107,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <dono> IN SCHEMA public
 No ambiente local, coloque as quatro no `database/.env` (modelo no `.env.example`). Em produção, defina como variáveis de ambiente do serviço, junto com `SPRING_DATASOURCE_URL` (no Neon, com `?sslmode=require`).
 
 **Defina as quatro juntas.** Só com as do datasource, o Flyway tentaria rodar as migrations com o `connectcrm_app` e o back-end não subiria. Sem nenhuma delas, tudo continua como antes, com o dono.
+
+Com só as variáveis do Flyway, ou sem nenhuma, a aplicação roda como dono **sem nenhum aviso**: confira no deploy qual usuário ela está usando.
 
 ### Mudar a senha ou refazer os privilégios
 
@@ -147,6 +160,11 @@ powershell -ExecutionPolicy Bypass -File .\database\scripts\restaurar.ps1 .\data
 - Pode passar o caminho do arquivo ou só o nome dele, se estiver em `database/backups/`.
 - Sem nenhum arquivo, o script mostra os backups disponíveis (mais recente primeiro).
 - O script pede para digitar `SIM` antes de restaurar. Para pular a confirmação, use `--sim` (Linux/WSL) ou `-Sim` (PowerShell).
+
+**Depois de restaurar, rode de novo o [script do usuário da aplicação](#usuário-da-aplicação-privilégio-mínimo)**, se você usa o `connectcrm_app`, antes de subir o back-end:
+
+- **no mesmo volume:** as tabelas recriadas recebem os privilégios padrão, e até o script rodar a aplicação consegue ler e gravar no `flyway_schema_history`;
+- **num volume novo** (depois de `docker compose down -v`): o `connectcrm_app` nem existe; o script o cria.
 
 ### Cuidados
 
