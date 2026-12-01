@@ -24,7 +24,7 @@ navegador ──► front (Static Site) ──VITE_API_URL──► API (Render)
 
 ## 2. Banco de dados (Neon)
 
-1. No Neon, criar um projeto PostgreSQL 17 e anotar o **host**, o **nome do banco**, o **usuário dono** e a senha.
+1. No Neon, criar um projeto PostgreSQL 17 e escolher a região **AWS US East 1 (N. Virginia)**, a mesma da API no Render (`region: virginia` no `render.yaml`). Anotar o **host**, o **nome do banco**, o **usuário dono** e a senha.
 2. O Neon oferece dois endereços para o mesmo banco:
 
    | Endereço | Como reconhecer | Para quê |
@@ -241,6 +241,7 @@ Só depois de a etapa 1 funcionar (as tabelas já existem):
 ## 8. Cuidados
 
 - **Planos gratuitos que "dormem":** a API do Render dorme depois de 15 min sem requisição e o Neon, depois de 5 min sem conexão. A primeira chamada depois disso acorda os dois e pode levar dezenas de segundos (a API sobe e, em seguida, abre a conexão com o banco). Antes de uma apresentação ou do teste com o usuário (issue 5.3), abra o sistema alguns minutos antes. O health check do Render usa o liveness, que não consulta o banco: ele não impede o Neon de dormir.
+- **Manter a API acordada no horário de uso (cron-job.org):** crie um job gratuito no [cron-job.org](https://cron-job.org) que chama `GET https://connect-crm-api.onrender.com/actuator/health/liveness` (use o endereço real da API) **a cada 10 minutos, das 7h às 20h, de segunda a sábado**, no fuso de Brasília (America/Sao_Paulo). Assim a API não dorme no horário de uso, e o Neon continua dormindo, porque o liveness não consulta o banco. Fora desse horário a API dorme normalmente.
 - **Limite do Neon:** o plano grátis tem 100 CU-h por mês de computação. Um banco que fica acordando o tempo todo gasta essa cota mais rápido.
 - **Backup:** os scripts de `database/scripts/` funcionam com o banco local do Docker. No servidor, use os recursos de restauração do próprio Neon ou rode o `pg_dump` pelo endereço direto. Depois de restaurar, rode de novo o script do usuário da aplicação (seção 5, etapa 2).
 - **Dados de teste:** produção começa só com a V1, a V2 e a V3. Nada da `db/dev` vai para o servidor.

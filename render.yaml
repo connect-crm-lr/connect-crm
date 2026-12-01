@@ -10,6 +10,8 @@ services:
     name: connect-crm-api
     runtime: docker
     plan: free
+    # Mesma região do Neon (AWS US East 1, N. Virginia). A região não muda depois de criado o serviço.
+    region: virginia
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     # Liveness: responde sem token e não consulta o banco, então a checagem do Render
