@@ -3,7 +3,9 @@
 Execução dos 101 casos do `docs/plano-de-testes.md` (issue #52).
 
 - **Ambiente:** back-end Spring Boot (porta 8080) com PostgreSQL 17 no Docker; front-end Vite (porta 5173); Chrome; perfil `dev` com os dados de demonstração.
-- **Versão:** `develop` + PR #93 (botão Registrar interação na ficha).
+- **Versão:** `develop` ff910df (inclui o PR #93) (botão Registrar interação na ficha).
+- **Data de execução:** automatizados no CI a cada PR (último run verde na develop ff910df); manuais executados em 30/11/2026; aceitação em 22/11/2026; backup e restauração (CT-RNF004) em 27/10/2026, na revisão do PR #28.
+- **Executado por:** Gabriel Carvalho (casos manuais); GitHub Actions (automatizados); equipe com o revendedor (aceitação); autor e revisor do PR #28 (backup).
 - **Meta (TAP):** pelo menos 90% dos casos executados aprovados.
 
 ## Resumo
@@ -66,6 +68,6 @@ Os 77 casos rodam com `./mvnw test` no GitHub Actions: são 301 métodos de test
 |---|---|---|
 | CT-RNF001-02 | Aprovado | Teste com o revendedor: SUS 90 (meta > 80); 4 de 5 tarefas sem ajuda |
 
-## Achado durante a execução (abrir issue)
+## Achado durante a execução (issue #101)
 
-- **Ficha não atualiza depois de editar o cliente.** Com a ficha aberta, editar o cliente atualiza o card da lista, mas a ficha continua com os dados antigos até ser reaberta. Se o usuário clicar em Editar de novo pela ficha, o formulário vem com os dados antigos e pode sobrescrever a edição. Gravidade: média. Label: `manutenção: corretiva`.
+- **Ficha não atualiza depois de editar o cliente.** Com a ficha aberta, editar o cliente atualiza o card da lista, mas a ficha continua com os dados antigos até ser reaberta. Se o usuário clicar em Editar de novo pela ficha, o formulário vem com os dados antigos e pode sobrescrever a edição. Gravidade: média. Label: `manutenção: corretiva`. Registrado na issue #101.
