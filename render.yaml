@@ -1,0 +1,56 @@
+# Blueprint do Render (planos grátis): API em Docker + front como Static Site.
+# O banco fica no Neon (fora do Render). Passo a passo e variáveis: docs/deploy.md.
+#
+# Variáveis com `sync: false` não vão para o repositório: o Render pergunta o valor
+# quando o Blueprint é criado. O perfil `dev` nunca é ativado (SPRING_PROFILES_ACTIVE não existe aqui).
+
+services:
+  # ---------- API (back-end) ----------
+  - type: web
+    name: connect-crm-api
+    runtime: docker
+    plan: free
+    # Mesma região do Neon (AWS US East 1, N. Virginia). A região não muda depois de criado o serviço.
+    region: virginia
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Liveness: responde sem token e não consulta o banco, então a checagem do Render
+    # não acorda o Neon (que dorme depois de 5 min sem conexão).
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      # URL JDBC completa do Neon, pela conexão DIRETA (host sem "-pooler") e com sslmode=require.
+      # Ex.: jdbc:postgresql://<host-direto>.neon.tech/<banco>?sslmode=require
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      # Etapa 1: usuário dono do banco. Na etapa 2 (docs/deploy.md, seção 5) ele passa a ser só do Flyway.
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      # Chave que assina o token de login (mínimo 32 caracteres). Gere uma só para o servidor.
+      - key: JWT_SECRET
+        sync: false
+      # Endereço do front publicado, sem barra no final.
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+  # ---------- Front-end (Static Site) ----------
+  - type: web
+    name: connect-crm-front
+    runtime: static
+    # Static Site não tem campo plan: é sempre grátis.
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # Rotas do React Router: qualquer caminho devolve o index.html (recarregar /clientes não dá 404).
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # O Vite grava o endereço da API no código na hora do build: mudou a API, faça novo deploy do front.
+      - key: VITE_API_URL
+        sync: false
+      # Mesma versão do CI e do AGENTS.md.
+      - key: NODE_VERSION
+        value: "24"

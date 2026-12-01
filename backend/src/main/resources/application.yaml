@@ -11,9 +11,16 @@ spring:
   # Usuário da aplicação: só lê e grava dados (database/scripts/criar-usuario-app.sql).
   # Sem SPRING_DATASOURCE_USERNAME/PASSWORD, usa o dono do banco.
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB}
+    # POSTGRES_HOST: endereço do banco no servidor (local: localhost). Ver docs/deploy.md.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}
     username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER}}
     password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
+    # Pool pequeno para o plano grátis (Render 512 MB + Neon que dorme após 5 min sem conexão):
+    # sem conexões ociosas guardadas (minimum-idle 0), o Neon consegue dormir com a API ligada.
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000 # 60 s, em milissegundos
 
   # Migrations: precisam do dono do banco, que pode criar e alterar tabelas.
   # Sem SPRING_FLYWAY_USER/PASSWORD, usa o mesmo usuário do datasource.
@@ -32,7 +39,8 @@ spring:
           time_zone: America/Sao_Paulo
 
 server:
-  port: 8080
+  # Serviços de hospedagem costumam informar a porta na variável PORT.
+  port: ${PORT:8080}
 
 # Actuator: só estes endpoints ficam expostos. Sem token, só o GET /actuator/health (SecurityConfig),
 # que mostra apenas o status; os componentes (db, diskSpace) aparecem para usuário autenticado.
@@ -44,9 +52,13 @@ management:
   endpoint:
     health:
       show-components: when-authorized
-      # Sem os grupos liveness/readiness: sem token, a resposta é só {"status":"UP"}.
+      # Grupo liveness (GET /actuator/health/liveness): só o indicador "ping" (JVM de pé), NÃO consulta o banco,
+      # então o Render pode verificá-lo sem acordar o Neon. SecurityConfig libera só essa rota, sem token.
       probes:
         enabled: false
+      group:
+        liveness:
+          include: ping
 
 # Cada linha de log de uma requisição leva o ID dela (RequestIdFilter).
 logging:
