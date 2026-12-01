@@ -25,6 +25,25 @@ spring:
 server:
   port: 8080
 
+# Actuator: só estes endpoints ficam expostos. Sem token, só o GET /actuator/health (SecurityConfig),
+# que mostra apenas o status; os componentes (db, diskSpace) aparecem para usuário autenticado.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-components: when-authorized
+      # Sem os grupos liveness/readiness: sem token, a resposta é só {"status":"UP"}.
+      probes:
+        enabled: false
+
+# Cada linha de log de uma requisição leva o ID dela (RequestIdFilter).
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
 # Origens que podem chamar a API (o front em dev roda no Vite, porta 5173).
 # Para mais de uma, separar por virgula na variavel CORS_ALLOWED_ORIGINS.
 app:
