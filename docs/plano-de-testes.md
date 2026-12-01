@@ -253,7 +253,7 @@ Os automatizados (U + C + I) somam 77 casos. Os manuais (M + A), 24.
 
 1. **Automatizados:** rodam no CI a cada PR. A issue que implementa o módulo cria os testes dos casos `planejado` dela e troca o status para `existente`, com o nome do método.
 2. **Manuais:** o autor do PR executa os casos **M** do módulo e registra no *Como testar* do PR. A rodada completa acontece antes do code freeze (23/11).
-3. **Resultado:** cada caso recebe *aprovado*, *reprovado* ou *bloqueado*, com data e quem executou. Esses resultados alimentam o relatório da issue 5.5.
+3. **Resultado:** cada caso recebe *aprovado*, *reprovado* ou *bloqueado*, com data e quem executou. Esses resultados alimentam o relatório da issue 5.5: [relatório de execução dos testes](relatorio-execucao-testes.md).
 4. **Defeito encontrado:** abrir uma issue com o ID do caso no título (ex.: `[CT-RD008-01] cancelar duas vezes devolve o estoque duas vezes`) e a label `manutenção: corretiva`.
 5. **Critério de saída da v1.0.0:** ≥ 90% dos casos executados aprovados e nenhum reprovado em RD de pedido ou estoque (ver seção 1).
 
