@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { pagarPedido, cancelarPedido } from '../services/pedidos';
 import { formatarData, formatarDinheiro, formatarMetragem, formatarNumeroPedido } from '../utils/formatadores';
 
+// Selo de status: bolinha + texto (DESIGN 5). Pago musgo, Em aberto ocre, Cancelado vinho.
 const STATUS = {
-  EM_ABERTO: { texto: 'Em aberto', cor: '#B45309', fundo: '#FEF3C7' },
-  PAGO: { texto: 'Pago', cor: '#047857', fundo: '#D1FAE5' },
-  CANCELADO: { texto: 'Cancelado', cor: '#6B7280', fundo: '#F3F4F6' },
+  EM_ABERTO: { texto: 'Em aberto', cor: 'var(--ocre)' },
+  PAGO: { texto: 'Pago', cor: 'var(--musgo)' },
+  CANCELADO: { texto: 'Cancelado', cor: 'var(--vinho)' },
 };
 const FORMAS = { A_VISTA: 'À vista', CARTAO: 'Cartão', BOLETO: 'Boleto', CHEQUE: 'Cheque' };
 
@@ -52,13 +53,16 @@ export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado 
 
       <div style={styles.lista}>
         {ordenados.map((p) => {
-          const st = STATUS[p.status] ?? { texto: p.status, cor: '#374151', fundo: '#F3F4F6' };
+          const st = STATUS[p.status] ?? { texto: p.status, cor: 'var(--texto-suave)' };
           const ocupado = processandoId === p.id;
           return (
             <div key={p.id} style={{ ...styles.item, opacity: p.status === 'CANCELADO' ? 0.7 : 1 }}>
               <div style={styles.topo}>
                 <span style={styles.numero}>{formatarNumeroPedido(p.id)}</span>
-                <span style={{ ...styles.badge, color: st.cor, backgroundColor: st.fundo }}>{st.texto}</span>
+                <span style={{ ...styles.selo, color: st.cor }}>
+                  <span aria-hidden="true" style={{ ...styles.bolinha, backgroundColor: st.cor }} />
+                  {st.texto}
+                </span>
               </div>
               <p style={styles.meta}>
                 {formatarData(p.dataPedido)} · {FORMAS[p.formaPagamento] ?? p.formaPagamento} · {formatarDinheiro(p.total)}
@@ -92,16 +96,17 @@ export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado 
 }
 
 const styles = {
-  placeholder: { fontSize: '0.875rem', color: '#9CA3AF', fontStyle: 'italic' },
-  erro: { color: '#DC2626', fontSize: '0.8rem', margin: '0 0 1rem 0' },
+  placeholder: { fontSize: '0.9375rem', color: 'var(--texto-fraco)' },
+  erro: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', margin: '0 0 1rem 0' },
   lista: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
-  item: { border: '1px solid #E5E7EB', borderRadius: '6px', padding: '0.75rem' },
+  item: { border: '1px solid var(--borda)', borderRadius: 'var(--raio)', backgroundColor: 'var(--campo)', padding: '0.75rem 0.875rem' },
   topo: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' },
-  numero: { fontSize: '0.875rem', fontWeight: '600', color: '#111827' },
-  badge: { padding: '0.1rem 0.5rem', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: '600' },
-  meta: { fontSize: '0.8rem', color: '#6B7280', margin: '0 0 0.5rem 0' },
-  itens: { fontSize: '0.8rem', color: '#374151', margin: 0, paddingLeft: '1.1rem' },
+  numero: { fontSize: '0.9375rem', fontWeight: '600', color: 'var(--texto)' },
+  selo: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: '600' },
+  bolinha: { width: '8px', height: '8px', borderRadius: '50%' },
+  meta: { fontSize: '0.8125rem', color: 'var(--texto-suave)', margin: '0 0 0.5rem 0' },
+  itens: { fontSize: '0.875rem', color: 'var(--texto)', margin: 0, paddingLeft: '1.1rem' },
   acoes: { display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' },
-  btnPagar: { backgroundColor: '#10B981', color: 'white', border: 'none', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' },
-  btnCancelar: { backgroundColor: 'white', color: '#DC2626', border: '1px solid #DC2626', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.75rem', cursor: 'pointer' },
+  btnPagar: { minHeight: '40px', backgroundColor: 'var(--musgo)', color: 'white', border: 'none', padding: '0 1rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnCancelar: { minHeight: '40px', backgroundColor: 'transparent', color: 'var(--vinho)', border: '1px solid var(--vinho)', padding: '0 1rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
 };

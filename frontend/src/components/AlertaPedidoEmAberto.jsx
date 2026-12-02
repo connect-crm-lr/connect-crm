@@ -18,7 +18,7 @@ export default function AlertaPedidoEmAberto({ resumo }) {
 
 const styles = {
   banner: {
-    backgroundColor: '#FEF3C7', color: '#B45309', padding: '1rem', borderRadius: '6px',
-    fontSize: '0.875rem', marginBottom: '1.5rem', fontWeight: '500',
+    backgroundColor: 'var(--ocre-fundo)', borderLeft: '3px solid var(--ocre)', color: 'var(--texto)', padding: '0.75rem 1rem',
+    fontSize: '0.9375rem', marginBottom: '1.25rem', fontWeight: '600',
   },
 };

@@ -53,7 +53,7 @@ export default function AbaFollowUps({ idCliente }) {
       {!carregando && !erro && followUps.length === 0 && <p style={s.placeholder}>Nenhum follow-up registrado.</p>}
       {!carregando && pendentes.length === 0 && concluidos.length > 0 && <p style={s.placeholder}>Nenhuma pendência.</p>}
 
-      {pendentes.length > 0 && <p style={s.secao}>PENDENTES</p>}
+      {pendentes.length > 0 && <p style={s.secao}>Pendentes</p>}
       <div style={s.lista}>
         {pendentes.map((f) => (
           <div key={f.id} style={s.item}>
@@ -76,7 +76,7 @@ export default function AbaFollowUps({ idCliente }) {
         ))}
       </div>
 
-      {concluidos.length > 0 && <p style={s.secao}>CONCLUÍDOS</p>}
+      {concluidos.length > 0 && <p style={s.secao}>Concluídos</p>}
       <div style={s.lista}>
         {concluidos.map((f) => (
           <div key={f.id} style={{ ...s.item, opacity: 0.7 }}>
@@ -149,12 +149,12 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
       <div style={s.modalCard}>
         <div style={s.modalHeader}>
           <h2 style={s.modalTitle}>Novo Follow-up</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={s.closeBtn}><X size={20} color="#6B7280" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={s.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={s.form}>
           <div style={s.inputGroup}>
-            <label style={s.label}>DATA PREVISTA *</label>
+            <label style={s.label}>Data prevista *</label>
             <input
               type="date" value={data}
               onChange={(e) => { setData(e.target.value); limparErro('dataPrevista'); }}
@@ -164,7 +164,7 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
           </div>
 
           <div style={s.inputGroup}>
-            <label style={s.label}>DESCRIÇÃO *</label>
+            <label style={s.label}>Descrição *</label>
             <textarea
               rows={4} placeholder="Ex: Ligar para confirmar o mostruário"
               value={descricao}

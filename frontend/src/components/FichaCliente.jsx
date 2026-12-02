@@ -88,7 +88,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
     <div style={styles.container}>
       {/* Botão de Fechar */}
       <button onClick={onClose} style={styles.closeBtn} title="Fechar Ficha" aria-label="Fechar ficha">
-        <X size={20} color="#6B7280" />
+        <X size={20} color="var(--texto-suave)" />
       </button>
 
       {carregando && <p style={styles.placeholder}>Carregando ficha...</p>}
@@ -100,26 +100,25 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
 
           {/* Cabeçalho da Ficha */}
           <div style={styles.header}>
-            <div>
-              <h2 style={styles.nome}>{cliente.nome}</h2>
-              <p style={styles.telefone}>{formatarTelefone(cliente.telefone)}</p>
-              {!cliente.ativo && <span style={styles.inativoBadge}>Inativo</span>}
-            </div>
+            <h2 style={styles.nome}>{cliente.nome}</h2>
+            <p style={styles.telefone}>{formatarTelefone(cliente.telefone)}</p>
+            {!cliente.ativo && <span style={styles.inativoBadge}>Inativo</span>}
+          </div>
+
+          {/* Botões do topo: quebram de linha quando não cabem. Contato e registro só para cliente ativo. */}
+          <div style={styles.acoes}>
+            {cliente.ativo && (
+              <button onClick={abrirRegistroInteracao} style={styles.btnPrimario}>Registrar interação</button>
+            )}
+            <button onClick={() => onEditar(cliente)} style={styles.btnSecundario}>Editar</button>
             {/* Igual à lista: cliente inativo não recebe contato por WhatsApp. */}
             {cliente.ativo && (
-              <button onClick={handleWhatsApp} style={styles.btnWhatsApp}>
-                <MessageSquare size={16} />
+              <button onClick={handleWhatsApp} style={styles.btnSecundario}>
+                <MessageSquare size={17} style={{ color: 'var(--zap)' }} />
                 Enviar WhatsApp
               </button>
             )}
-          </div>
-
-          <div style={styles.acoes}>
-            {cliente.ativo && (
-              <button onClick={abrirRegistroInteracao} style={styles.btnAcao}>Registrar interação</button>
-            )}
-            <button onClick={() => onEditar(cliente)} style={styles.btnAcao}>Editar</button>
-            <button onClick={alterarSituacao} style={cliente.ativo ? styles.btnPerigo : styles.btnAcao}>
+            <button onClick={alterarSituacao} style={cliente.ativo ? styles.btnPerigo : styles.btnSucesso}>
               {cliente.ativo ? 'Desativar' : 'Reativar'}
             </button>
           </div>
@@ -146,7 +145,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
             {abaAtiva === 'Dados' && (
               <div style={styles.gridDados}>
                 <div style={styles.dadoItem}>
-                  <span style={styles.dadoLabel}>E-MAIL</span>
+                  <span style={styles.dadoLabel}>E-mail</span>
                   <span style={styles.dadoValor}>{cliente.email || 'Não informado'}</span>
                 </div>
                 <div style={styles.dadoItem}>
@@ -154,13 +153,13 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
                   <span style={styles.dadoValor}>{cliente.cpfCnpj ? formatarDocumento(cliente.cpfCnpj) : 'Não informado'}</span>
                 </div>
                 <div style={styles.dadoItem}>
-                  <span style={styles.dadoLabel}>CIDADE/UF</span>
+                  <span style={styles.dadoLabel}>Cidade/UF</span>
                   <span style={styles.dadoValor}>
                     {[cliente.cidade, cliente.uf].filter(Boolean).join(' / ') || 'Não informado'}
                   </span>
                 </div>
                 <div style={styles.dadoItem}>
-                  <span style={styles.dadoLabel}>TAGS</span>
+                  <span style={styles.dadoLabel}>Tags</span>
                   <div style={styles.tagsContainer}>
                     {cliente.tags.length === 0 && <span style={styles.dadoValor}>Nenhuma tag</span>}
                     {cliente.tags.map((tag) => (
@@ -196,49 +195,51 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
   );
 }
 
+// Base dos botões do topo (DESIGN 5): altura 42 px, raio 3 px, peso 600.
+const botao = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '42px', padding: '0 1rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' };
+
 const styles = {
   container: {
-    width: '400px',
-    backgroundColor: 'white',
-    borderLeft: '1px solid #E5E7EB',
+    width: 'min(400px, 100%)',
+    flex: 'none',
+    backgroundColor: 'var(--papel)',
+    borderLeft: '1px solid var(--borda)',
     padding: '1.5rem',
     display: 'flex',
     flexDirection: 'column',
     position: 'relative',
     height: '100%', // Para ocupar a altura da tela
-    boxShadow: '-2px 0 5px rgba(0,0,0,0.05)',
+    boxShadow: '-10px 0 24px -22px rgb(0 0 0 / 0.55)',
   },
   closeBtn: {
-    position: 'absolute', top: '10px', right: '10px', background: 'none', border: 'none', cursor: 'pointer'
+    position: 'absolute', top: '6px', right: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer',
   },
-  header: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem'
-  },
-  nome: { fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  telefone: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  inativoBadge: { display: 'inline-block', marginTop: '0.5rem', padding: '0.125rem 0.5rem', borderRadius: '9999px', backgroundColor: '#F3F4F6', color: '#6B7280', fontSize: '0.75rem' },
-  btnWhatsApp: {
-    display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#10B981', color: 'white', border: 'none', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', fontWeight: '500'
-  },
-  acoes: { display: 'flex', flexWrap: 'wrap', columnGap: '0.5rem', marginBottom: '1rem' },
-  btnPerigo: { backgroundColor: 'transparent', border: '1px solid #DC2626', color: '#DC2626', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', marginBottom: '1rem' },
-  erro: { color: '#DC2626', fontSize: '0.8rem', margin: '0 0 1rem 0' },
+  header: { marginBottom: '1rem', paddingRight: '2rem' },
+  nome: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', overflowWrap: 'anywhere' },
+  telefone: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  inativoBadge: { display: 'inline-block', marginTop: '0.5rem', padding: '0.125rem 0.5rem', borderRadius: '2px', backgroundColor: 'var(--linho)', color: 'var(--texto-suave)', fontSize: '0.8125rem', fontWeight: '600' },
+  acoes: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '1rem' },
+  btnPrimario: { ...botao, backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: '1px solid var(--indigo)' },
+  btnSecundario: { ...botao, backgroundColor: 'var(--papel)', color: 'var(--texto)', border: '1px solid var(--borda)' },
+  btnPerigo: { ...botao, backgroundColor: 'transparent', color: 'var(--vinho)', border: '1px solid var(--vinho)' },
+  btnSucesso: { ...botao, backgroundColor: 'var(--musgo)', color: 'white', border: '1px solid var(--musgo)' },
+  erro: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', margin: '0 0 1rem 0' },
   tabsContainer: {
-    display: 'flex', borderBottom: '1px solid #E5E7EB', marginBottom: '1.5rem', gap: '1rem'
+    display: 'flex', borderBottom: '1px solid var(--borda)', marginBottom: '1.25rem', gap: '1.25rem', overflowX: 'auto',
   },
   tabBtn: {
-    background: 'none', border: 'none', borderBottom: '2px solid transparent', padding: '0.5rem 0', fontSize: '0.875rem', color: '#6B7280', cursor: 'pointer', fontWeight: '500'
+    background: 'none', borderTop: 0, borderLeft: 0, borderRight: 0, borderBottom: '2px solid transparent', padding: '0.625rem 0', minHeight: '40px', fontSize: '0.9375rem', color: 'var(--texto-suave)', cursor: 'pointer', fontWeight: '400', whiteSpace: 'nowrap',
   },
   tabAtiva: {
-    color: '#4F46E5', borderBottomColor: '#4F46E5'
+    color: 'var(--indigo)', borderBottom: '2px solid var(--indigo)', fontWeight: '600',
   },
   tabContent: { flex: 1 },
-  gridDados: { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
+  gridDados: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   dadoItem: { display: 'flex', flexDirection: 'column', gap: '0.25rem' },
-  dadoLabel: { fontSize: '0.75rem', color: '#9CA3AF', fontWeight: '600', letterSpacing: '0.05em' },
-  dadoValor: { fontSize: '0.875rem', color: '#111827' },
+  dadoLabel: { fontSize: '0.875rem', color: 'var(--texto-suave)', fontWeight: '600' },
+  dadoValor: { fontSize: '0.9375rem', color: 'var(--texto)', overflowWrap: 'anywhere' },
   tagsContainer: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' },
-  tagBadge: { backgroundColor: '#EEF2FF', color: '#4F46E5', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '500' },
-  btnAcao: { backgroundColor: 'transparent', border: '1px solid #4F46E5', color: '#4F46E5', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', cursor: 'pointer', marginBottom: '1rem' },
-  placeholder: { fontSize: '0.875rem', color: '#9CA3AF', fontStyle: 'italic' }
+  tagBadge: { backgroundColor: '#e9e2d4', color: '#4a453d', padding: '0.2rem 0.5rem', borderRadius: '2px', fontSize: '0.8125rem', fontWeight: '500' },
+  placeholder: { fontSize: '0.9375rem', color: 'var(--texto-fraco)' }
 };
