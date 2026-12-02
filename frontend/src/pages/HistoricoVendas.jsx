@@ -195,7 +195,7 @@ export default function HistoricoVendas() {
       </div>
 
       {/* Resumo no padrão da faixa de números do Dashboard */}
-      <section style={styles.resumo} aria-label="Resumo do período">
+      <section className="hist-resumo" style={styles.resumo} aria-label="Resumo do período">
         <div style={styles.resumoItem}>
           <span style={styles.resumoRotulo}>Total do período</span>
           <strong className="numero" style={styles.resumoValor}>
@@ -222,15 +222,15 @@ export default function HistoricoVendas() {
         </div>
       )}
 
-      <div style={styles.tableCard}>
+      <div className="cartoes-moldura" style={styles.tableCard}>
         <div style={styles.tableScroll}>
-          <table style={styles.table}>
+          <table className="tabela-cartoes tabela-historico" style={styles.table}>
             <thead>
               <tr>
                 <th style={styles.th}>Pedido</th>
                 <th style={styles.th}>Cliente</th>
                 <th style={styles.th}>Data</th>
-                <th style={styles.th}>Itens</th>
+                <th className="hist-col-itens" style={styles.th}>Itens</th>
                 <th style={styles.th}>Pagamento</th>
                 <th style={{ ...styles.th, textAlign: 'right' }}>Total</th>
                 <th style={styles.th}>Status</th>
@@ -241,30 +241,31 @@ export default function HistoricoVendas() {
                 const selo = SELOS[pedido.status] ?? SELOS.EM_ABERTO;
                 return (
                   <tr key={pedido.id} className="hist-linha">
-                    <td style={styles.tdBold}>{numeroPedido(pedido.id)}</td>
-                    <td style={styles.td}>{pedido.cliente}</td>
-                    <td style={styles.td}>
+                    <td data-label="Pedido" style={styles.tdBold}>{numeroPedido(pedido.id)}</td>
+                    <td data-label="Cliente" style={styles.td}>{pedido.cliente}</td>
+                    <td data-label="Data" style={styles.td}>
                       <div style={styles.dataCelula}>
                         <Calendar size={14} color="var(--texto-suave)" />
                         <span className="numero">{dataBr(pedido.dataPedido)}</span>
                       </div>
                     </td>
-                    <td style={styles.td}>
+                    <td data-label="Itens" className="hist-col-itens" style={styles.td}>
                       {pedido.itens.map((item) => (
                         <div key={item.id}>
                           {item.tecido} {item.descricaoCor} — {metros(item.metragem)}
                         </div>
                       ))}
                     </td>
-                    <td style={styles.td}>{FORMAS_PAGAMENTO[pedido.formaPagamento] ?? pedido.formaPagamento}</td>
+                    <td data-label="Pagamento" style={styles.td}>{FORMAS_PAGAMENTO[pedido.formaPagamento] ?? pedido.formaPagamento}</td>
                     {/* Pedido cancelado continua com o valor original, mas apagado e riscado (não é venda válida). */}
                     <td
+                      data-label="Total"
                       className="numero"
                       style={{ ...styles.tdBold, textAlign: 'right', ...(pedido.status === 'CANCELADO' ? styles.valorCancelado : {}) }}
                     >
                       {dinheiro(pedido.total)}
                     </td>
-                    <td style={styles.td}>
+                    <td data-label="Status" style={styles.td}>
                       <span style={{ ...styles.selo, color: selo.texto }}>
                         <span aria-hidden="true" style={{ ...styles.bolinha, backgroundColor: selo.bolinha }} />
                         {STATUS[pedido.status] ?? pedido.status}

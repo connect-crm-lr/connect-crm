@@ -221,7 +221,7 @@ export default function NovoPedido() {
           <div style={styles.card}>
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>2</span>Itens do pedido (tecidos)</h2>
 
-            <div style={styles.addRow}>
+            <div className="pedido-add" style={styles.addRow}>
               <div style={{ flex: '3 1 240px', minWidth: 0 }}>
                 <label style={styles.subLabel}>Tecido e cor</label>
                 <select
@@ -336,12 +336,12 @@ export default function NovoPedido() {
             </div>
           </dl>
 
-          <div style={styles.totalBox}>
+          <div className="resumo-total" style={styles.totalBox}>
             <span style={styles.totalLabel}>Total do pedido</span>
             <span className="numero" style={styles.totalValue}>{formatarDinheiro(valorTotal)}</span>
           </div>
 
-          {erroGeral && <div role="alert" style={styles.alertError}>{erroGeral}</div>}
+          {erroGeral && <div role="alert" className="resumo-erro" style={styles.alertError}>{erroGeral}</div>}
 
           <button type="submit" disabled={enviando || carregando} style={styles.btnSubmit}>
             <CheckCircle size={18} /> {enviando ? 'Criando...' : 'Finalizar e Criar Pedido'}

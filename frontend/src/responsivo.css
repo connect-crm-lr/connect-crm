@@ -87,7 +87,7 @@
   }
   /* O botão principal da tela vai para baixo do título, em largura total */
   .conteudo-principal .btn-principal-pagina {
-    width: 100% !important;
+    width: 100%;
   }
 
   /* Modais viram uma folha que sobe da parte de baixo: largura total, cantos arredondados só em cima,
@@ -260,7 +260,7 @@
 /* Tablet: a tabela de Clientes perde a coluna menos importante (cidade) */
 @media (min-width: 640px) and (max-width: 1023px) {
   .col-cidade {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -381,5 +381,113 @@
   }
   .estoque-metragem {
     font-size: 1.375rem;
+  }
+}
+
+/* ---------- Novo Pedido (DESIGN 6.4.3) ---------- */
+@media (max-width: 639px) {
+  /* Linha "tecido + metragem + adicionar" empilhada */
+  .pedido-add > * {
+    flex: 1 1 100% !important;
+    width: 100%;
+  }
+  .pedido-add > button {
+    margin-top: 0 !important;
+  }
+  /* Barra fixa no rodapé com o total e o botão de finalizar (o mesmo botão e o mesmo handler) */
+  .novo-pedido-pagina {
+    padding-bottom: 230px !important;
+  }
+  .conteudo-principal .novo-pedido-resumo {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    max-height: 45vh;
+    overflow-y: auto;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 14px !important;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) !important;
+    border-width: 1px 0 0 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -10px 24px -18px rgb(0 0 0 / 0.6) !important;
+  }
+  .novo-pedido-resumo > h2,
+  .novo-pedido-resumo > dl {
+    display: none !important;
+  }
+  /* Mensagem de erro acima do botão, sempre à vista */
+  .novo-pedido-resumo > .resumo-erro {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  .novo-pedido-resumo > .resumo-total {
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+  .novo-pedido-resumo > button {
+    padding: 0 12px !important;
+  }
+}
+
+/* ---------- Histórico de Vendas (DESIGN 6.4.3) ---------- */
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Tablet: filtros em 2 colunas (já vale desde 1099 px) e tabela sem a coluna de itens */
+  .hist-col-itens {
+    display: none;
+  }
+  .tabela-historico {
+    min-width: 0 !important;
+  }
+}
+@media (max-width: 639px) {
+  /* Celular: filtros em 1 coluna (a busca vem primeiro) e cards de resumo em 1 coluna */
+  .conteudo-principal .hist-filtros {
+    grid-template-columns: 1fr;
+  }
+  .hist-resumo {
+    grid-template-columns: 1fr !important;
+  }
+  /* Cada pedido vira um cartão: número e data, cliente, total e selo */
+  .tabela-historico tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: center;
+  }
+  .tabela-historico td::before {
+    display: none;
+  }
+  .tabela-historico td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .tabela-historico td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right !important;
+  }
+  .tabela-historico td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tabela-historico td:nth-child(6) {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 1.25rem !important;
+  }
+  .tabela-historico td:nth-child(7) {
+    grid-column: 2;
+    grid-row: 3;
+    text-align: right !important;
+  }
+  .tabela-historico td:nth-child(4),
+  .tabela-historico td:nth-child(5) {
+    display: none;
   }
 }
