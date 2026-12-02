@@ -1,0 +1,14 @@
+/* Histórico de Vendas (DESIGN 7.9): filtros numa linha (busca 2fr) e duas colunas em telas estreitas. */
+.hist-filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 1099px) {
+  .hist-filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.hist-linha:hover {
+  background: #fbf8f2;
+}
