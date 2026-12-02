@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search, Plus, X, Edit, RotateCcw, EyeOff, Image as ImageIcon } from 'lucide-react';
+import { Search, Plus, X } from 'lucide-react';
 import {
   listarTecidos,
   criarTecido,
@@ -13,11 +13,18 @@ const formatarPreco = (valor) =>
 const formatarLargura = (valor) =>
   Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Foto por URL; sem foto (ou com URL que não carrega) mostra o ícone padrão.
-function FotoTecido({ url, nome }) {
+// Cores de fundo da amostra de trama; alternam pela posição do card (só visual, DESIGN 7.6).
+const FUNDOS_TRAMA = ['var(--indigo-3)', 'var(--vinho)', 'var(--musgo)', '#b9ab92'];
+
+// Foto por URL; sem foto (ou com URL que não carrega) mostra a amostra de trama em CSS.
+function FotoTecido({ url, nome, indice }) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
-    return <div style={styles.noImage}><ImageIcon size={32} color="#9CA3AF" /></div>;
+    return (
+      <div style={{ ...styles.noImage, backgroundColor: FUNDOS_TRAMA[indice % FUNDOS_TRAMA.length] }} role="img" aria-label={`${nome}: sem foto`}>
+        <span style={styles.etiquetaSemFoto}>sem foto</span>
+      </div>
+    );
   }
   return <img src={url} alt={nome} style={styles.image} onError={() => setFalhou(true)} />;
 }
@@ -78,7 +85,7 @@ export default function Catalogo() {
       {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
         <div style={styles.searchBox}>
-          <Search size={18} color="#9CA3AF" style={styles.searchIcon} />
+          <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
           <input
             type="text"
             placeholder="Buscar por nome ou composição..."
@@ -97,10 +104,10 @@ export default function Catalogo() {
 
       {/* Grade de Produtos */}
       <div style={styles.grid}>
-        {catalogoData.map((item) => (
+        {catalogoData.map((item, indice) => (
           <div key={item.id} style={{ ...styles.card, opacity: item.ativo ? 1 : 0.7 }}>
             <div style={styles.imageContainer}>
-              <FotoTecido key={item.fotoUrl} url={item.fotoUrl} nome={item.nome} />
+              <FotoTecido key={item.fotoUrl} url={item.fotoUrl} nome={item.nome} indice={indice} />
             </div>
 
             <div style={styles.cardContent}>
@@ -117,11 +124,11 @@ export default function Catalogo() {
             </div>
 
             <div style={styles.cardFooter}>
-              <button style={styles.btnAction} onClick={() => setModal(item)}><Edit size={16} /> Editar</button>
+              <button style={styles.btnEditar} onClick={() => setModal(item)}>Editar</button>
               {item.ativo ? (
-                <button style={styles.btnActionDanger} onClick={() => alterarSituacao(item)}><EyeOff size={16} /> Desativar</button>
+                <button style={styles.btnDesativar} onClick={() => alterarSituacao(item)}>Desativar</button>
               ) : (
-                <button style={styles.btnActionNeutral} onClick={() => alterarSituacao(item)}><RotateCcw size={16} /> Reativar</button>
+                <button style={styles.btnReativar} onClick={() => alterarSituacao(item)}>Reativar</button>
               )}
             </div>
           </div>
@@ -217,12 +224,12 @@ function ModalTecido({ tecido, onClose, onSaved }) {
       <div style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>{tecido ? 'Editar Tecido' : 'Novo Tecido'}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="#6B7280" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>URL DA FOTO (OPCIONAL)</label>
+            <label style={styles.label}>URL da foto (opcional)</label>
             <input
               name="fotoUrl" type="url" placeholder="https://..."
               value={formData.fotoUrl} onChange={handleChange} style={styles.input}
@@ -231,13 +238,13 @@ function ModalTecido({ tecido, onClose, onSaved }) {
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>NOME *</label>
+            <label style={styles.label}>Nome *</label>
             <input name="nome" type="text" value={formData.nome} onChange={handleChange} style={styles.input} />
             {campoErro('nome')}
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>COMPOSIÇÃO</label>
+            <label style={styles.label}>Composição</label>
             <input
               name="composicao" type="text" placeholder="Ex: 100% Algodão"
               value={formData.composicao} onChange={handleChange} style={styles.input}
@@ -247,19 +254,19 @@ function ModalTecido({ tecido, onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>GRAMATURA (g/m²)</label>
+              <label style={styles.label}>Gramatura (g/m²)</label>
               <input name="gramatura" type="number" value={formData.gramatura} onChange={handleChange} style={styles.input} />
               {campoErro('gramatura')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>LARGURA (m)</label>
+              <label style={styles.label}>Largura (m)</label>
               <input name="largura" type="number" step="0.01" value={formData.largura} onChange={handleChange} style={styles.input} />
               {campoErro('largura')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>PREÇO POR METRO (R$) *</label>
+            <label style={styles.label}>Preço por metro (R$) *</label>
             <input name="precoMetro" type="number" step="0.01" value={formData.precoMetro} onChange={handleChange} style={styles.input} />
             {campoErro('precoMetro')}
           </div>
@@ -276,50 +283,53 @@ function ModalTecido({ tecido, onClose, onSaved }) {
   );
 }
 
-// Estilos in-line
+// Estilos in-line (cores só por tokens do index.css)
 const styles = {
-  container: { fontFamily: 'sans-serif' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '500', cursor: 'pointer' },
-  toolbar: { marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' },
-  searchBox: { position: 'relative', width: '100%', maxWidth: '400px' },
+  container: {},
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  btnPrimary: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  searchBox: { position: 'relative', flex: '1 1 250px', maxWidth: '400px', minWidth: 0 },
   searchIcon: { position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' },
-  searchInput: { width: '100%', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none' },
-  toggle: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#374151' },
+  searchInput: { width: '100%', minHeight: '42px', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', boxSizing: 'border-box' },
+  emptyState: { textAlign: 'center', padding: '2rem', color: 'var(--texto-suave)', fontSize: '0.9375rem', margin: 0 },
+  alertError: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+  alertOk: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+  fieldError: { color: 'var(--vinho)', fontSize: '0.8125rem', margin: 0 },
+  toolbar: { marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' },
+  toggle: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9375rem', color: 'var(--texto)', minHeight: '40px' },
 
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' },
-  card: { backgroundColor: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' },
-  imageContainer: { width: '100%', height: '160px', backgroundColor: '#F3F4F6' },
-  image: { width: '100%', height: '100%', objectFit: 'cover' },
-  noImage: { width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  cardContent: { padding: '1.25rem', flex: 1 },
-  productName: { fontSize: '1rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  productSpecs: { fontSize: '0.875rem', color: '#6B7280', margin: '0 0 0.25rem 0' },
-  productPrice: { fontSize: '1.125rem', fontWeight: '600', color: '#4F46E5', margin: '0.75rem 0 0 0' },
-  priceUnit: { fontSize: '0.875rem', color: '#6B7280', fontWeight: 'normal' },
-  inativoBadge: { display: 'inline-block', marginTop: '0.5rem', padding: '0.125rem 0.5rem', borderRadius: '9999px', backgroundColor: '#F3F4F6', color: '#6B7280', fontSize: '0.75rem' },
-  cardFooter: { display: 'flex', borderTop: '1px solid #E5E7EB' },
-  btnAction: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem', background: 'none', border: 'none', borderRight: '1px solid #E5E7EB', color: '#374151', fontSize: '0.875rem', cursor: 'pointer' },
-  btnActionNeutral: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem', background: 'none', border: 'none', color: '#374151', fontSize: '0.875rem', cursor: 'pointer' },
-  btnActionDanger: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem', background: 'none', border: 'none', color: '#DC2626', fontSize: '0.875rem', cursor: 'pointer' },
-  emptyState: { textAlign: 'center', padding: '2rem', color: '#6B7280', fontSize: '0.875rem' },
-  alertError: { backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  fieldError: { color: '#DC2626', fontSize: '0.75rem', margin: 0 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '1.25rem' },
+  card: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)', overflow: 'hidden', display: 'flex', flexDirection: 'column' },
+  imageContainer: { width: '100%', height: '150px', backgroundColor: 'var(--linho)' },
+  image: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  // Amostra de trama (xadrez em CSS) no lugar da foto
+  noImage: { width: '100%', height: '100%', display: 'flex', alignItems: 'flex-end', backgroundImage: 'linear-gradient(90deg, rgba(239, 233, 223, 0.3) 50%, transparent 0), linear-gradient(rgba(239, 233, 223, 0.3) 50%, transparent 0)', backgroundSize: '18px 18px' },
+  etiquetaSemFoto: { margin: '0 0 10px 10px', padding: '0.125rem 0.5rem', backgroundColor: 'var(--papel)', color: 'var(--texto-suave)', borderRadius: '2px', fontSize: '0.75rem', fontWeight: '600' },
+  cardContent: { padding: '1.125rem 1.25rem', flex: 1 },
+  productName: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.375rem', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.2 },
+  productSpecs: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: '0 0 0.25rem 0' },
+  productPrice: { fontSize: '1.3125rem', fontWeight: '600', color: 'var(--indigo)', margin: '0.75rem 0 0 0' },
+  priceUnit: { fontSize: '0.875rem', color: 'var(--texto-suave)', fontWeight: '400' },
+  inativoBadge: { display: 'inline-block', marginTop: '0.5rem', padding: '0.125rem 0.5rem', borderRadius: '2px', backgroundColor: 'var(--linho)', color: 'var(--texto-suave)', fontSize: '0.8125rem', fontWeight: '600' },
+  cardFooter: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.25rem 0.75rem', borderTop: '1px dashed var(--fio)' },
+  btnEditar: { minHeight: '40px', background: 'none', border: 'none', padding: '0 0.5rem', color: 'var(--indigo-2)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnDesativar: { minHeight: '40px', background: 'none', border: 'none', padding: '0 0.5rem', color: 'var(--vinho)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnReativar: { minHeight: '40px', backgroundColor: 'var(--musgo)', border: 'none', padding: '0 0.875rem', borderRadius: 'var(--raio-botao)', color: 'white', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
 
-  // Modal
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
-  modalCard: { backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
-  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  modalTitle: { fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: 0 },
-  closeBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
+  // Modal (DESIGN 5)
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31, 47, 88, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '1rem' },
+  modalCard: { backgroundColor: 'var(--papel)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-modal)', width: '100%', maxWidth: '500px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
+  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' },
+  modalTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0 },
+  closeBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
   form: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  row: { display: 'flex', gap: '1rem' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  input: { padding: '0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', width: '100%', boxSizing: 'border-box' },
-  modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' },
-  btnCancel: { backgroundColor: 'white', border: '1px solid #D1D5DB', color: '#374151', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' },
-  btnSubmit: { backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1.5rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' }
+  row: { display: 'flex', gap: '1rem', flexWrap: 'wrap' },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  input: { minHeight: '42px', padding: '0.55rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+  modalFooter: { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1rem' },
+  btnCancel: { minHeight: '42px', backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', color: 'var(--texto)', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600' },
+  btnSubmit: { minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.5rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600' },
 };

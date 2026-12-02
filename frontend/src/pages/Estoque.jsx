@@ -31,6 +31,8 @@ export default function Estoque() {
   }, [carregar]);
 
   const total = estoqueData.length;
+  // Só visual: a barrinha de cada linha é proporcional ao maior saldo da lista.
+  const maiorSaldo = Math.max(0, ...estoqueData.map((item) => Number(item.metragem)));
 
   return (
     <div style={styles.container}>
@@ -49,7 +51,7 @@ export default function Estoque() {
       {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
         <div style={styles.searchBox}>
-          <Search size={18} color="#9CA3AF" style={styles.searchIcon} />
+          <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
           <input
             type="text"
             placeholder="Buscar por nome do tecido, cor ou código..."
@@ -65,30 +67,45 @@ export default function Estoque() {
 
       {/* Tabela de Estoque */}
       <div style={styles.tableContainer}>
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th style={styles.th}>TECIDO</th>
-              <th style={styles.th}>CÓDIGO</th>
-              <th style={styles.th}>COR</th>
-              <th style={styles.th}>METRAGEM DISPONÍVEL</th>
-            </tr>
-          </thead>
-          <tbody>
-            {estoqueData.map((item) => (
-              // Estoque baixo (< 20 m) vem calculado pela API (regra 6.6); fundo amarelado como alerta visual.
-              <tr key={item.id} style={{ ...styles.tr, backgroundColor: item.estoqueBaixo ? '#FFFBEB' : 'white' }}>
-                <td style={styles.td}>{item.tecido}</td>
-                <td style={styles.td}>{item.codigo || '—'}</td>
-                <td style={styles.td}>{item.cor}</td>
-                <td style={styles.td}>
-                  {formatarMetragem(item.metragem)}
-                  {item.estoqueBaixo && <span style={styles.badgeBaixo}>BAIXO</span>}
-                </td>
+        <div style={styles.tableScroll}>
+          <table style={styles.table}>
+            <thead>
+              <tr>
+                <th style={styles.th}>Tecido</th>
+                <th style={styles.th}>Código</th>
+                <th style={styles.th}>Cor</th>
+                <th style={{ ...styles.th, textAlign: 'right' }}>Metragem disponível</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {estoqueData.map((item) => (
+                // Estoque baixo (< 20 m) vem calculado pela API (regra 6.6): número e barra em vinho, com o selo "baixo".
+                <tr key={item.id} style={styles.tr}>
+                  <td style={styles.td}>{item.tecido}</td>
+                  <td style={styles.td}>{item.codigo || '—'}</td>
+                  <td style={styles.td}>{item.cor}</td>
+                  <td style={{ ...styles.td, ...styles.tdMetragem }}>
+                    <div style={styles.metragemLinha}>
+                      {item.estoqueBaixo && <span style={styles.badgeBaixo}>baixo</span>}
+                      <span className="numero" style={{ ...styles.metragem, color: item.estoqueBaixo ? 'var(--vinho)' : 'var(--texto)' }}>
+                        {formatarMetragem(item.metragem)}
+                      </span>
+                    </div>
+                    <span style={styles.barraTrilho} aria-hidden="true">
+                      <span
+                        style={{
+                          ...styles.barra,
+                          width: `${maiorSaldo > 0 ? (Number(item.metragem) / maiorSaldo) * 100 : 0}%`,
+                          backgroundColor: item.estoqueBaixo ? 'var(--vinho)' : 'var(--indigo-3)',
+                        }}
+                      />
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {carregando && <p style={styles.emptyState}>Carregando estoque...</p>}
         {!carregando && !erro && total === 0 && (
           <p style={styles.emptyState}>Nenhum item encontrado.</p>
@@ -185,12 +202,12 @@ function ModalNovaEntrada({ onClose, onSaved }) {
       <div style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>Registrar entrada de estoque</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="#6B7280" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>TECIDO</label>
+            <label style={styles.label}>Tecido</label>
             <select
               value={idTecido}
               onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); }}
@@ -204,9 +221,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
             {campoErro('idTecido')}
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem' }}>
+          <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 2 }}>
-              <label style={styles.label}>COR *</label>
+              <label style={styles.label}>Cor *</label>
               <input
                 type="text"
                 placeholder="Ex: Marinho"
@@ -218,7 +235,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               {campoErro('cor')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>CÓDIGO</label>
+              <label style={styles.label}>Código</label>
               <input
                 type="text"
                 placeholder="Ex: 05"
@@ -231,9 +248,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem' }}>
+          <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>METRAGEM (M)</label>
+              <label style={styles.label}>Metragem (m)</label>
               <input
                 type="number"
                 step="0.01"
@@ -245,7 +262,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               {campoErro('metragem')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>DATA DE ENTRADA</label>
+              <label style={styles.label}>Data de entrada</label>
               <input
                 type="date"
                 value={dataEntrada}
@@ -268,39 +285,46 @@ function ModalNovaEntrada({ onClose, onSaved }) {
   );
 }
 
-// Estilos In-line
+// Estilos In-line (cores só por tokens do index.css)
 const styles = {
-  container: { fontFamily: 'sans-serif' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '500', cursor: 'pointer' },
-  toolbar: { marginBottom: '1.5rem' },
-  searchBox: { position: 'relative', width: '100%', maxWidth: '400px' },
+  container: {},
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  btnPrimary: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  searchBox: { position: 'relative', flex: '1 1 250px', maxWidth: '400px', minWidth: 0 },
   searchIcon: { position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' },
-  searchInput: { width: '100%', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none' },
-  tableContainer: { backgroundColor: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', overflowX: 'auto' },
+  searchInput: { width: '100%', minHeight: '42px', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', boxSizing: 'border-box' },
+  emptyState: { textAlign: 'center', padding: '2rem', color: 'var(--texto-suave)', fontSize: '0.9375rem', margin: 0 },
+  alertError: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+  alertOk: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+  fieldError: { color: 'var(--vinho)', fontSize: '0.8125rem', margin: 0 },
+  toolbar: { marginBottom: '1.25rem' },
+  tableContainer: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)' },
+  tableScroll: { overflowX: 'auto' },
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
-  th: { padding: '1rem', borderBottom: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  tr: { borderBottom: '1px solid #E5E7EB' },
-  td: { padding: '1rem', fontSize: '0.875rem', color: '#111827' },
-  badgeBaixo: { backgroundColor: '#FEF3C7', color: '#D97706', padding: '0.15rem 0.4rem', borderRadius: '4px', fontSize: '0.65rem', fontWeight: '600', marginLeft: '0.5rem' },
-  emptyState: { textAlign: 'center', padding: '2rem', color: '#6B7280', fontSize: '0.875rem' },
-  alertError: { backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  alertOk: { backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#047857', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  fieldError: { color: '#DC2626', fontSize: '0.75rem', margin: 0 },
+  th: { padding: '0.75rem 1rem', borderBottom: '1px solid var(--borda)', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--texto-suave)', whiteSpace: 'nowrap' },
+  tr: {},
+  td: { padding: '0.75rem 1rem', fontSize: '0.9375rem', color: 'var(--texto)', borderBottom: '1px solid #ece4d6', verticalAlign: 'middle' },
+  tdMetragem: { textAlign: 'right', minWidth: '150px' },
+  metragemLinha: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' },
+  metragem: { fontWeight: '600' },
+  badgeBaixo: { border: '1px solid var(--vinho)', color: 'var(--vinho)', padding: '0 0.375rem', borderRadius: '2px', fontSize: '0.75rem', fontWeight: '600' },
+  barraTrilho: { display: 'block', height: '5px', marginTop: '0.375rem', backgroundColor: 'var(--linho)', borderRadius: '2px', overflow: 'hidden' },
+  barra: { display: 'block', height: '100%', borderRadius: '2px' },
 
-  // Estilos do Modal
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
-  modalCard: { backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px', padding: '1.5rem', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', maxHeight: '90vh', overflowY: 'auto' },
-  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  modalTitle: { fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: 0 },
-  closeBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
+  // Modal (DESIGN 5)
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31, 47, 88, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '1rem' },
+  modalCard: { backgroundColor: 'var(--papel)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-modal)', width: '100%', maxWidth: '500px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
+  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' },
+  modalTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0 },
+  closeBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
   form: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  input: { padding: '0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', width: '100%', boxSizing: 'border-box' },
-  modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' },
-  btnCancel: { backgroundColor: 'white', border: '1px solid #D1D5DB', color: '#374151', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' },
-  btnSubmit: { backgroundColor: '#A78BFA', color: 'white', border: 'none', padding: '0.5rem 1.5rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' } // Cor roxa baseada no botão de registrar do protótipo
+  row: { display: 'flex', gap: '1rem', flexWrap: 'wrap' },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  input: { minHeight: '42px', padding: '0.55rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+  modalFooter: { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1rem' },
+  btnCancel: { minHeight: '42px', backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', color: 'var(--texto)', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600' },
+  btnSubmit: { minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.5rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600' },
 };
