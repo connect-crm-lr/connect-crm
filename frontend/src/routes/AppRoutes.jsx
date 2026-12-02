@@ -3,6 +3,7 @@ import MainLayout from '../components/MainLayout';
 import RotaProtegida from '../components/RotaProtegida';
 import Login from '../pages/Login';
 import RecuperarSenha from '../pages/RecuperarSenha';
+import Apresentacao from '../pages/Apresentacao';
 import Dashboard from '../pages/Dashboard';
 import Clientes from '../pages/Clientes';
 import Funil from '../pages/Funil';
@@ -24,6 +25,7 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+        <Route path="/apresentacao" element={<Apresentacao />} />
 
         {/* Tudo dentro de RotaProtegida exige login; sem ele, volta para /login. */}
         <Route element={<RotaProtegida />}>
