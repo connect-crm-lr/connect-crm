@@ -164,7 +164,7 @@
 /* ---------- Topo com a costura ---------- */
 .ap-hero {
   position: relative;
-  height: calc(var(--ap-palco) * 2.8);
+  height: calc(var(--ap-palco) * 4);
   background: var(--indigo);
 }
 
