@@ -322,9 +322,9 @@
   }
 }
 @media (max-width: 639px) {
-  /* Celular: uma coluna por vez (85% da largura, mostrando a borda da próxima) */
+  /* Celular: uma coluna por vez, com 85% da largura da TELA (85vw; 85% do quadro dava só 78%), mostrando a borda da próxima */
   .funil-quadro {
-    grid-template-columns: repeat(5, 85%) !important;
+    grid-template-columns: repeat(5, 85vw) !important;
   }
 }
 
