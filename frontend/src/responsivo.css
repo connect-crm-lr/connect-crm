@@ -66,7 +66,7 @@
     min-width: 44px;
   }
   .conteudo-principal label:has(> input[type='checkbox']) {
-    min-height: 44px;
+    min-height: 44px !important; /* sobrescreve o minHeight de 40 px do inline do rótulo */
     align-items: center;
   }
   .conteudo-principal input[type='checkbox'] {
