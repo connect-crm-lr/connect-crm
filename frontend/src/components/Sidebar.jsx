@@ -14,7 +14,8 @@ import {
 import LogoConnect from './LogoConnect';
 import './Sidebar.css';
 
-export default function Sidebar() {
+// "aberto" e "onFechar" controlam a gaveta do celular (o estado fica no MainLayout).
+export default function Sidebar({ aberto = false, onFechar = () => {} }) {
   const navigate = useNavigate();
   const { sair } = useAuth();
 
@@ -34,7 +35,10 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="lateral">
+    <>
+    {/* Fundo escuro da gaveta (só no celular): clicar nele fecha o menu */}
+    <div className={`lateral-fundo${aberto ? ' lateral-fundo--aberto' : ''}`} onClick={onFechar} aria-hidden="true" />
+    <aside id="menu-lateral" className={`lateral${aberto ? ' lateral--aberta' : ''}`}>
       <div className="lateral-marca">
         <LogoConnect tamanho={44} />
         <span>Connect <em>CRM</em></span>
@@ -46,21 +50,25 @@ export default function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
+            onClick={onFechar}
+            aria-label={item.label}
+            title={item.label}
             className={({ isActive }) => `lateral-item${isActive ? ' lateral-item--ativo' : ''}`}
           >
             <item.icon size={19} className="lateral-icone" />
-            {item.label}
+            <span className="lateral-rotulo">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
       <div className="lateral-rodape">
         <p className="lateral-empresa">LR Representações</p>
-        <button onClick={handleLogout} className="lateral-sair">
+        <button onClick={handleLogout} className="lateral-sair" aria-label="Sair" title="Sair">
           <LogOut size={17} className="lateral-icone" />
-          Sair
+          <span className="lateral-sair-rotulo">Sair</span>
         </button>
       </div>
     </aside>
+    </>
   );
 }

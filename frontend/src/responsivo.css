@@ -1,0 +1,57 @@
+/* Responsividade (DESIGN 6.4, Etapa 11): celular até 639 px, tablet de 640 a 1023 px e PC a partir de 1024 px.
+   Nada aqui vale a partir de 1024 px: o layout de PC das etapas 4 a 10 não muda.
+   Estilo inline não aceita media query; onde o inline já define a propriedade, a regra de faixa usa !important. */
+
+/* Barra superior do celular (a gaveta do menu fica em Sidebar.css) */
+.topo-celular {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .topo-celular {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    padding: 0 8px;
+    z-index: 40;
+    background: var(--indigo);
+    color: var(--linho);
+  }
+  .topo-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .topo-menu:focus-visible {
+    outline: 2px solid var(--indigo-claro);
+    outline-offset: 2px;
+  }
+  .topo-nome {
+    font-family: var(--fonte-titulo);
+    font-size: 21px;
+    font-weight: 600;
+  }
+  .topo-nome em {
+    font-style: normal;
+    color: var(--indigo-claro);
+  }
+  /* Espaço para a barra fixa e gutter de 16 px */
+  .conteudo-principal {
+    padding: 76px 16px 40px !important;
+  }
+  /* Gaveta aberta: a página não rola por baixo */
+  body.menu-aberto {
+    overflow: hidden;
+  }
+}
