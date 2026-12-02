@@ -13,7 +13,8 @@ import NovoPedido from '../pages/NovoPedido';
 import HistoricoVendas from '../pages/HistoricoVendas';
 import { useAuth } from '../hooks/useAuth';
 
-// Quem já está logado e abre "/" ou "/login" vai direto ao Dashboard; os demais, ao login.
+// Rota desconhecida: quem está logado vai ao Dashboard; os demais, ao login. (Quem já está logado e abre
+// "/login" também vai ao Dashboard: isso é feito pela própria tela de login.)
 function RedirecionarInicio() {
   const { autenticado } = useAuth();
   return <Navigate to={autenticado ? '/dashboard' : '/login'} replace />;
@@ -23,14 +24,16 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* A landing page é a página inicial do site: pública, para quem está logado ou não. */}
+        <Route path="/" element={<Apresentacao />} />
+        <Route path="/apresentacao" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
-        <Route path="/apresentacao" element={<Apresentacao />} />
 
-        {/* Tudo dentro de RotaProtegida exige login; sem ele, volta para /login. */}
+        {/* Tudo dentro de RotaProtegida exige login; sem ele, volta para /login.
+            O MainLayout é uma rota de layout sem path, para não ocupar o "/". */}
         <Route element={<RotaProtegida />}>
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<RedirecionarInicio />} />
+          <Route element={<MainLayout />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="clientes" element={<Clientes />} />
             <Route path="funil" element={<Funil />} />
