@@ -85,9 +85,9 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
   };
 
   return (
-    <div style={styles.container}>
+    <div className="ficha" style={styles.container}>
       {/* Botão de Fechar */}
-      <button onClick={onClose} style={styles.closeBtn} title="Fechar Ficha" aria-label="Fechar ficha">
+      <button onClick={onClose} className="ficha-fechar" style={styles.closeBtn} title="Fechar Ficha" aria-label="Fechar ficha">
         <X size={20} color="var(--texto-suave)" />
       </button>
 
@@ -99,14 +99,14 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
           <AlertaPedidoEmAberto resumo={calcularResumo(pedidos)} />
 
           {/* Cabeçalho da Ficha */}
-          <div style={styles.header}>
-            <h2 style={styles.nome}>{cliente.nome}</h2>
+          <div className="ficha-cabecalho" style={styles.header}>
+            <h2 className="ficha-nome" style={styles.nome}>{cliente.nome}</h2>
             <p style={styles.telefone}>{formatarTelefone(cliente.telefone)}</p>
             {!cliente.ativo && <span style={styles.inativoBadge}>Inativo</span>}
           </div>
 
           {/* Botões do topo: quebram de linha quando não cabem. Contato e registro só para cliente ativo. */}
-          <div style={styles.acoes}>
+          <div className="ficha-acoes" style={styles.acoes}>
             {cliente.ativo && (
               <button onClick={abrirRegistroInteracao} style={styles.btnPrimario}>Registrar interação</button>
             )}
@@ -125,7 +125,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
           {erro && <p role="alert" style={styles.erro}>{erro}</p>}
 
           {/* Navegação por Abas */}
-          <div style={styles.tabsContainer}>
+          <div className="ficha-abas" style={styles.tabsContainer}>
             {ABAS.map((aba) => (
               <button
                 key={aba}

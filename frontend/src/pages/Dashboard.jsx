@@ -98,9 +98,9 @@ export default function Dashboard() {
       {carregando && <p style={styles.estado}>Carregando painel...</p>}
 
       {dados && (
-        <>
+        <div className="dash-corpo">
           {/* Faixa de números: Vendas do mês (pedidos cancelados ficam de fora), pedidos, pendências e estoque baixo */}
-          <section style={styles.faixa} aria-label="Resumo do mês">
+          <section className="dash-faixa" style={styles.faixa} aria-label="Resumo do mês">
             <div style={styles.celula}>
               <span style={styles.celulaRotulo}>Vendas do mês</span>
               <span className="numero" style={styles.celulaNumero}>{formatarDinheiro(dados.vendasMes)}</span>
@@ -123,9 +123,9 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <div style={styles.colunas}>
+          <div className="dash-colunas" style={styles.colunas}>
             {/* Pendências de Hoje (follow-ups de hoje ou atrasados, só de cliente ativo) */}
-            <div style={{ ...styles.card, ...styles.colunaPendencias }}>
+            <div className="dash-pendencias" style={{ ...styles.card, ...styles.colunaPendencias }}>
               <div style={styles.cardCabecalho}>
                 <h2 style={styles.cardTitle}>Pendências de hoje</h2>
                 {dados.pendenciasHoje.length > 0 && (
@@ -164,9 +164,9 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div style={styles.colunaLateral}>
+            <div className="dash-lateral" style={styles.colunaLateral}>
               {/* Negociações por Etapa (as 5 etapas, inclusive as zeradas) */}
-              <div style={styles.card}>
+              <div className="dash-negociacoes" style={styles.card}>
                 <div style={styles.cardCabecalho}>
                   <h2 style={styles.cardTitle}>Negociações por etapa</h2>
                   <span style={styles.cardLegenda}>{plural(totalNegociacoes, 'negociação', 'negociações')}</span>
@@ -190,7 +190,7 @@ export default function Dashboard() {
               </div>
 
               {/* Tecidos com Estoque Baixo (menos de 20 m) */}
-              <div style={styles.card}>
+              <div className="dash-estoque" style={styles.card}>
                 <div style={styles.cardCabecalho}>
                   <h2 style={styles.cardTitle}>Tecidos com estoque baixo</h2>
                   {dados.estoqueBaixo.length > 0 && (
@@ -221,7 +221,7 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

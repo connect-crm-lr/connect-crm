@@ -139,7 +139,7 @@ export default function Clientes() {
         </div>
 
         <div style={styles.toolbar}>
-          <div style={styles.searchBox}>
+          <div className="filtro-busca" style={styles.searchBox}>
             <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
             <input
               type="text"
@@ -156,7 +156,7 @@ export default function Clientes() {
         </div>
 
         {/* Filtro por tag: "Todos" + uma etiqueta por tag, cada uma com "x" para excluí-la */}
-        <div style={styles.tagFilter}>
+        <div className="filtro-tags" style={styles.tagFilter}>
           <button
             onClick={() => setIdTagSelecionada(null)}
             style={{ ...styles.chip, padding: '0.5rem 0.875rem', ...(idTagSelecionada === null ? styles.chipAtivo : {}) }}
@@ -183,13 +183,13 @@ export default function Clientes() {
         {sucesso && <div role="status" style={styles.alertOk}>{sucesso}</div>}
 
         {/* Lista em tabela: a linha inteira abre a ficha, como antes com o card inteiro */}
-        <div style={styles.tabelaCard}>
+        <div className="cartoes-moldura" style={styles.tabelaCard}>
           <div style={styles.tabelaScroll}>
-            <table style={styles.tabela}>
+            <table className="tabela-cartoes tabela-clientes" style={styles.tabela}>
               <thead>
                 <tr>
                   <th style={styles.th}>Cliente</th>
-                  <th style={styles.th}>Cidade/UF</th>
+                  <th className="col-cidade" style={styles.th}>Cidade/UF</th>
                   <th style={styles.th}>Tags</th>
                   <th style={styles.th}>Situação</th>
                   <th style={{ ...styles.th, textAlign: 'right' }}>Ações</th>
@@ -210,19 +210,19 @@ export default function Clientes() {
                       }}
                       onClick={() => setIdFicha(cliente.id)}
                     >
-                      <td style={styles.td}>
+                      <td data-label="Cliente" className="cel-nome" style={styles.td}>
                         <strong style={styles.clientName}>{cliente.nome}</strong>
                         <span style={styles.clientPhone}>{formatarTelefone(cliente.telefone)}</span>
                       </td>
-                      <td style={styles.td}>{[cliente.cidade, cliente.uf].filter(Boolean).join(' / ') || '—'}</td>
-                      <td style={styles.td}>
+                      <td data-label="Cidade/UF" className="col-cidade cel-cidade" style={styles.td}>{[cliente.cidade, cliente.uf].filter(Boolean).join(' / ') || '—'}</td>
+                      <td data-label="Tags" className="cel-tags" style={styles.td}>
                         <div style={styles.tagsContainer}>
                           {cliente.tags.map((tag) => (
                             <span key={tag.id} style={styles.tagBadge}>{tag.nome}</span>
                           ))}
                         </div>
                       </td>
-                      <td style={styles.td}>
+                      <td data-label="Situação" className="cel-situacao" style={styles.td}>
                         {comPedidoEmAberto.has(cliente.id) && (
                           <span style={styles.seloAberto}>
                             <span aria-hidden="true" style={styles.bolinhaAberto} />
@@ -231,7 +231,7 @@ export default function Clientes() {
                         )}
                         {!cliente.ativo && <span style={styles.badgeInativo}>Inativo</span>}
                       </td>
-                      <td style={{ ...styles.td, textAlign: 'right' }}>
+                      <td data-label="Ações" className="cel-acoes" style={{ ...styles.td, textAlign: 'right' }}>
                         <div style={styles.acoesLinha}>
                           {cliente.ativo ? (
                             <button onClick={(e) => handleWhatsAppList(e, cliente)} style={styles.btnWhatsApp}>
