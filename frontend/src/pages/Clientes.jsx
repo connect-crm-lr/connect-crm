@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Plus, MessageSquare, X } from 'lucide-react';
 import FichaCliente from '../components/FichaCliente';
+import { useConfirmacao } from '../components/useConfirmacao';
 import './Clientes.css';
 import { listarClientes, criarCliente, atualizarCliente, reativarCliente } from '../services/clientes';
 import { listarPedidos } from '../services/pedidos';
@@ -31,6 +32,7 @@ export default function Clientes() {
   const [sucesso, setSucesso] = useState('');
   const [idFicha, setIdFicha] = useState(null);
   const [modal, setModal] = useState(null); // null = fechado; {} = novo; cliente = edição
+  const { confirmar, dialogo } = useConfirmacao();
 
   const carregarTags = useCallback(async () => {
     try {
@@ -111,9 +113,12 @@ export default function Clientes() {
     try {
       const uso = await consultarUsoTag(tag.id);
       const quantos = pluralClientes(uso.quantidadeClientes);
-      if (!window.confirm(`A tag "${tag.nome}" está em ${quantos}. Excluir remove a tag desses clientes. Deseja excluir?`)) {
-        return;
-      }
+      const confirmado = await confirmar({
+        titulo: 'Excluir tag',
+        mensagem: `A tag "${tag.nome}" está em ${quantos}. Excluir remove a tag desses clientes. Deseja excluir?`,
+        destrutivo: true,
+      });
+      if (!confirmado) return;
       await excluirTag(tag.id);
       if (idTagSelecionada === tag.id) setIdTagSelecionada(null);
       await Promise.all([carregarTags(), carregarClientes()]);
@@ -125,6 +130,7 @@ export default function Clientes() {
 
   return (
     <div className="clientes-pagina" style={styles.layoutWrapper}>
+      {dialogo}
 
       <div style={styles.mainContainer}>
         <div style={styles.header}>

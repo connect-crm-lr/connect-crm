@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, MessageCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { chamarApi } from '../services/api';
+import { useConfirmacao } from '../components/useConfirmacao';
 
 // Etapas fixas, na ordem do enum EstagioNegociacao (regra 6.3). O valor vai em MAIÚSCULO para a API.
 const ETAPAS = [
@@ -28,6 +29,7 @@ function contarNegociacoes(total) {
 
 export default function Funil() {
   const navigate = useNavigate();
+  const { confirmar, dialogo } = useConfirmacao();
 
   const [negociacoes, setNegociacoes] = useState([]);
   // Clientes ativos: opções do "Nova negociação" e telefone para o link do WhatsApp.
@@ -92,10 +94,11 @@ export default function Funil() {
 
   // Trocar a etapa pelo select pede confirmação, no mesmo padrão do "Desativar cliente" da ficha.
   // Cancelando, o select volta para a etapa anterior (o arrastar continua sem pergunta).
-  function aoTrocarEtapa(evento, card) {
+  async function aoTrocarEtapa(evento, card) {
     const novoEstagio = evento.target.value;
     const etapa = ETAPAS.find((e) => e.id === novoEstagio);
-    if (!window.confirm(`Mover para ${etapa.nome}?`)) {
+    const confirmado = await confirmar({ titulo: 'Mover negociação', mensagem: `Mover para ${etapa.nome}?` });
+    if (!confirmado) {
       evento.target.value = card.estagio;
       return;
     }
@@ -127,6 +130,7 @@ export default function Funil() {
 
   return (
     <div style={styles.container}>
+      {dialogo}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Funil de Negociações</h1>

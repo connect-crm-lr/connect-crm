@@ -7,6 +7,7 @@ import {
   desativarTecido,
   reativarTecido,
 } from '../services/tecidos';
+import { useConfirmacao } from '../components/useConfirmacao';
 
 const formatarPreco = (valor) =>
   Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -36,6 +37,7 @@ export default function Catalogo() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [modal, setModal] = useState(null); // null = fechado; {} = novo; tecido = edição
+  const { confirmar, dialogo } = useConfirmacao();
 
   const carregar = useCallback(async () => {
     setErro('');
@@ -55,7 +57,11 @@ export default function Catalogo() {
   }, [carregar]);
 
   const alterarSituacao = async (item) => {
-    if (item.ativo && !window.confirm(`Desativar o tecido "${item.nome}"? Ele deixa de aparecer no catálogo e no estoque.`)) {
+    if (item.ativo && !(await confirmar({
+      titulo: 'Desativar tecido',
+      mensagem: `Desativar o tecido "${item.nome}"? Ele deixa de aparecer no catálogo e no estoque.`,
+      destrutivo: true,
+    }))) {
       return;
     }
     try {
@@ -70,6 +76,7 @@ export default function Catalogo() {
 
   return (
     <div style={styles.container}>
+      {dialogo}
       {/* Cabeçalho */}
       <div style={styles.header}>
         <div>

@@ -6,6 +6,7 @@ import AbaFollowUps from './AbaFollowUps';
 import AbaPedidos from './AbaPedidos';
 import { buscarCliente, desativarCliente, reativarCliente } from '../services/clientes';
 import { listarPedidos } from '../services/pedidos';
+import { useConfirmacao } from './useConfirmacao';
 import { formatarDocumento, formatarTelefone } from '../utils/formatadores';
 
 const ABAS = ['Dados', 'Interações', 'Follow-ups', 'Pedidos'];
@@ -35,6 +36,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
   const [carregandoPedidos, setCarregandoPedidos] = useState(true);
   const [erroPedidos, setErroPedidos] = useState('');
   const [modalInteracao, setModalInteracao] = useState(false);
+  const { confirmar, dialogo } = useConfirmacao();
 
   useEffect(() => {
     let cancelado = false;
@@ -69,9 +71,11 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
 
   // Desativar pode ser recusado pela API (pedido em aberto ou negociação em andamento): mostra a mensagem dela.
   const alterarSituacao = async () => {
-    if (cliente.ativo && !window.confirm(
-      `Desativar o cliente ${cliente.nome}? Ele some das listagens e não poderá receber pedidos nem negociações até ser reativado.`,
-    )) {
+    if (cliente.ativo && !(await confirmar({
+      titulo: 'Desativar cliente',
+      mensagem: `Desativar o cliente ${cliente.nome}? Ele some das listagens e não poderá receber pedidos nem negociações até ser reativado.`,
+      destrutivo: true,
+    }))) {
       return;
     }
     setErro('');
@@ -86,6 +90,7 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
 
   return (
     <div className="ficha" style={styles.container}>
+      {dialogo}
       {/* Botão de Fechar */}
       <button onClick={onClose} className="ficha-fechar" style={styles.closeBtn} title="Fechar Ficha" aria-label="Fechar ficha">
         <X size={20} color="var(--texto-suave)" />

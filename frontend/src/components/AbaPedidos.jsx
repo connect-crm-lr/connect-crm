@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { pagarPedido, cancelarPedido } from '../services/pedidos';
+import { useConfirmacao } from './useConfirmacao';
 import { formatarData, formatarDinheiro, formatarMetragem, formatarNumeroPedido } from '../utils/formatadores';
 
 // Selo de status: bolinha + texto (DESIGN 5). Pago musgo, Em aberto ocre, Cancelado vinho.
@@ -15,6 +16,7 @@ const FORMAS = { A_VISTA: 'À vista', CARTAO: 'Cartão', BOLETO: 'Boleto', CHEQU
 // "pedidos" vem de GET /pedidos?clienteId, carregado pela ficha; "onAlterado" recarrega depois de pagar/cancelar.
 export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado }) {
   const [processandoId, setProcessandoId] = useState(null);
+  const { confirmar, dialogo } = useConfirmacao();
   const [erro, setErro] = useState('');
 
   const executar = async (pedido, acao) => {
@@ -31,15 +33,22 @@ export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado 
     }
   };
 
-  const pagar = (pedido) => {
-    if (!window.confirm(`Marcar o pedido ${formatarNumeroPedido(pedido.id)} como pago?`)) return;
+  const pagar = async (pedido) => {
+    const confirmado = await confirmar({
+      titulo: 'Marcar como pago',
+      mensagem: `Marcar o pedido ${formatarNumeroPedido(pedido.id)} como pago?`,
+    });
+    if (!confirmado) return;
     executar(pedido, pagarPedido);
   };
 
-  const cancelar = (pedido) => {
-    if (!window.confirm(`Cancelar o pedido ${formatarNumeroPedido(pedido.id)}? A metragem volta ao estoque e o cancelamento é definitivo.`)) {
-      return;
-    }
+  const cancelar = async (pedido) => {
+    const confirmado = await confirmar({
+      titulo: 'Cancelar pedido',
+      mensagem: `Cancelar o pedido ${formatarNumeroPedido(pedido.id)}? A metragem volta ao estoque e o cancelamento é definitivo.`,
+      destrutivo: true,
+    });
+    if (!confirmado) return;
     executar(pedido, cancelarPedido);
   };
 
@@ -48,6 +57,7 @@ export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado 
 
   return (
     <div>
+      {dialogo}
       {(erro || erroCarga) && <p role="alert" style={styles.erro}>{erro || erroCarga}</p>}
       {carregando && <p style={styles.placeholder}>Carregando pedidos...</p>}
       {!carregando && !erroCarga && ordenados.length === 0 && <p style={styles.placeholder}>Nenhum pedido registrado.</p>}
