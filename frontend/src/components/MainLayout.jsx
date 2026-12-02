@@ -8,7 +8,7 @@ export default function MainLayout() {
       <Sidebar />
 
       {/* Área principal: minWidth 0 deixa o conteúdo encolher e as tabelas rolarem por dentro. */}
-      <main style={{ flex: 1, minWidth: 0, padding: '30px clamp(18px, 3vw, 40px) 56px', overflowY: 'auto' }}>
+      <main style={{ flex: 1, minWidth: 0, padding: '30px clamp(18px, 3vw, 40px) 56px' }}>
         <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
           <Outlet />
         </div>
