@@ -514,7 +514,7 @@ const styles = {
   tagsContainer: { display: 'flex', gap: '0.375rem', flexWrap: 'wrap' },
   tagBadge: { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#e9e2d4', color: '#4a453d', padding: '0.2rem 0.5rem', borderRadius: '2px', fontSize: '0.8125rem', fontWeight: '500' },
   tagRemover: { display: 'flex', alignItems: 'center', background: 'none', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer' },
-  seloAberto: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--ocre)', marginRight: '0.5rem', whiteSpace: 'nowrap' },
+  seloAberto: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--ocre-texto)', marginRight: '0.5rem', whiteSpace: 'nowrap' },
   bolinhaAberto: { width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--ocre)' },
   badgeInativo: { display: 'inline-block', backgroundColor: 'var(--linho)', color: 'var(--texto-suave)', padding: '0.125rem 0.5rem', borderRadius: '2px', fontSize: '0.8125rem', fontWeight: '600' },
   acoesLinha: { display: 'inline-flex', gap: '0.5rem', justifyContent: 'flex-end' },

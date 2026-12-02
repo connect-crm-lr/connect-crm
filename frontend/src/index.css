@@ -31,6 +31,7 @@
   --musgo-fundo: #e6ede3;
   --ocre: #a8823f;
   --ocre-fundo: #f5ecd9;
+  --ocre-texto: #7d5f24; /* ocre para TEXTO: o --ocre puro não tem contraste suficiente sobre papel/linho */
   --cinza-etapa: #8a93ad;
   --zap: #2f8a57;
 
