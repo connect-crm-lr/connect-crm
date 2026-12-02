@@ -11,7 +11,7 @@ export const estilosFicha = {
   itemData: { fontSize: '0.8125rem', color: 'var(--texto-suave)' },
   itemTexto: { fontSize: '0.9375rem', color: 'var(--texto)', margin: 0, whiteSpace: 'pre-wrap' },
   secao: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto-suave)', margin: '1rem 0 0.5rem 0' },
-  badgeAtraso: { backgroundColor: 'var(--ocre-fundo)', color: 'var(--ocre)', padding: '0.1rem 0.5rem', borderRadius: '2px', fontSize: '0.75rem', fontWeight: '600' },
+  badgeAtraso: { backgroundColor: 'var(--ocre-fundo)', color: 'var(--ocre-texto)', padding: '0.1rem 0.5rem', borderRadius: '2px', fontSize: '0.75rem', fontWeight: '600' },
   btnConcluir: { minHeight: '40px', backgroundColor: 'var(--musgo)', color: 'white', border: 'none', padding: '0 1rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
 
   modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31, 47, 88, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '1rem' },
