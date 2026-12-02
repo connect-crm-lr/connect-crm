@@ -306,3 +306,80 @@
     order: 4;
   }
 }
+
+/* ---------- Funil (DESIGN 6.4.3): colunas com rolagem lateral e encaixe ---------- */
+@media (max-width: 1023px) {
+  /* Tablet: colunas de 240 px com rolagem lateral; cada coluna encaixa ao deslizar */
+  .funil-quadro {
+    grid-template-columns: repeat(5, 240px) !important;
+    scroll-snap-type: x mandatory;
+  }
+  .funil-coluna {
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 639px) {
+  /* Celular: uma coluna por vez (85% da largura, mostrando a borda da próxima) */
+  .funil-quadro {
+    grid-template-columns: repeat(5, 85%) !important;
+  }
+}
+
+/* ---------- Catálogo (DESIGN 6.4.3) ---------- */
+@media (max-width: 1023px) {
+  .catalogo-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 639px) {
+  .catalogo-grade {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .catalogo-foto {
+    height: 120px !important;
+  }
+}
+
+/* ---------- Estoque (DESIGN 6.4.3): cartões no celular ---------- */
+@media (max-width: 639px) {
+  .tabela-estoque tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+  }
+  .tabela-estoque td {
+    grid-column: 1;
+  }
+  .tabela-estoque td:nth-child(1) {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  /* Cor antes do código, como no cabeçalho do cartão */
+  .tabela-estoque td:nth-child(3) {
+    order: 2;
+  }
+  .tabela-estoque td:nth-child(2) {
+    order: 3;
+  }
+  .tabela-estoque td:nth-child(2)::before,
+  .tabela-estoque td:nth-child(3)::before {
+    display: inline;
+    content: attr(data-label) ': ';
+  }
+  .tabela-estoque td:nth-child(1)::before,
+  .tabela-estoque td:nth-child(4)::before {
+    display: none;
+  }
+  /* Metragem grande à direita, com a barrinha embaixo */
+  .tabela-estoque td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    order: 1;
+    min-width: 120px;
+    text-align: right !important;
+  }
+  .estoque-metragem {
+    font-size: 1.375rem;
+  }
+}

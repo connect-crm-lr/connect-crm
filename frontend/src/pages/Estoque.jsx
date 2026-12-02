@@ -50,7 +50,7 @@ export default function Estoque() {
 
       {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
-        <div style={styles.searchBox}>
+        <div className="filtro-busca" style={styles.searchBox}>
           <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
           <input
             type="text"
@@ -66,9 +66,9 @@ export default function Estoque() {
       {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
 
       {/* Tabela de Estoque */}
-      <div style={styles.tableContainer}>
+      <div className="cartoes-moldura" style={styles.tableContainer}>
         <div style={styles.tableScroll}>
-          <table style={styles.table}>
+          <table className="tabela-cartoes tabela-estoque" style={styles.table}>
             <thead>
               <tr>
                 <th style={styles.th}>Tecido</th>
@@ -81,13 +81,13 @@ export default function Estoque() {
               {estoqueData.map((item) => (
                 // Estoque baixo (< 20 m) vem calculado pela API (regra 6.6): número e barra em vinho, com o selo "baixo".
                 <tr key={item.id} style={styles.tr}>
-                  <td style={styles.td}>{item.tecido}</td>
-                  <td style={styles.td}>{item.codigo || '—'}</td>
-                  <td style={styles.td}>{item.cor}</td>
-                  <td style={{ ...styles.td, ...styles.tdMetragem }}>
+                  <td data-label="Tecido" style={styles.td}>{item.tecido}</td>
+                  <td data-label="Código" style={styles.td}>{item.codigo || '—'}</td>
+                  <td data-label="Cor" style={styles.td}>{item.cor}</td>
+                  <td data-label="Metragem disponível" style={{ ...styles.td, ...styles.tdMetragem }}>
                     <div style={styles.metragemLinha}>
                       {item.estoqueBaixo && <span style={styles.badgeBaixo}>baixo</span>}
-                      <span className="numero" style={{ ...styles.metragem, color: item.estoqueBaixo ? 'var(--vinho)' : 'var(--texto)' }}>
+                      <span className="numero estoque-metragem" style={{ ...styles.metragem, color: item.estoqueBaixo ? 'var(--vinho)' : 'var(--texto)' }}>
                         {formatarMetragem(item.metragem)}
                       </span>
                     </div>

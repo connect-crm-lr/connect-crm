@@ -147,12 +147,13 @@ export default function Funil() {
         </div>
       )}
 
-      <div style={styles.board}>
+      <div className="funil-quadro" style={styles.board}>
         {ETAPAS.map((etapa) => {
           const cards = negociacoes.filter((n) => n.estagio === etapa.id);
           return (
             <div
               key={etapa.id}
+              className="funil-coluna"
               style={{ ...styles.column, ...(colunaAlvo === etapa.id ? styles.columnAlvo : {}) }}
               onDragOver={(e) => {
                 e.preventDefault();

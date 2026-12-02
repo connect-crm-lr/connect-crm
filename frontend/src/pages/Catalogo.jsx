@@ -84,7 +84,7 @@ export default function Catalogo() {
 
       {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
-        <div style={styles.searchBox}>
+        <div className="filtro-busca" style={styles.searchBox}>
           <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
           <input
             type="text"
@@ -103,10 +103,10 @@ export default function Catalogo() {
       {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
 
       {/* Grade de Produtos */}
-      <div style={styles.grid}>
+      <div className="catalogo-grade" style={styles.grid}>
         {catalogoData.map((item, indice) => (
           <div key={item.id} style={{ ...styles.card, opacity: item.ativo ? 1 : 0.7 }}>
-            <div style={styles.imageContainer}>
+            <div className="catalogo-foto" style={styles.imageContainer}>
               <FotoTecido key={item.fotoUrl} url={item.fotoUrl} nome={item.nome} indice={indice} />
             </div>
 
