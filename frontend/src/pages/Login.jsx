@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import FundoParticulas from '../components/FundoParticulas';
+import MostruarioTecido from '../components/MostruarioTecido';
 import LogoConnect from '../components/LogoConnect';
 import './Login.css';
 
@@ -45,26 +45,24 @@ export default function Login() {
 
   return (
     <div className="login-pagina">
-      <FundoParticulas className="login-fundo" />
+      <MostruarioTecido />
 
-      <main className="login-conteudo">
-        {/* Cabeçalho */}
-        <header className="login-cabecalho">
-          <div className="login-logo">
-            <LogoConnect tamanho={64} />
-          </div>
-          <h1 className="login-titulo">Connect CRM</h1>
-          <p className="login-subtitulo">LR Representações</p>
+      <main className="login-lado">
+        <div className="login-caixa">
+        {/* Marca */}
+        <header className="login-marca">
+          <LogoConnect tamanho={78} animar />
+          <span className="login-marca-nome">Connect <em>CRM</em></span>
         </header>
+        <div className="ourela" aria-hidden="true" />
 
-        {/* Cartão de login */}
         <section className="login-card">
-          <h2 className="login-card-titulo">Bem-vindo de volta</h2>
-          <p className="login-card-subtitulo">Acesse sua conta para continuar</p>
+          <h1 className="login-card-titulo">Entrar</h1>
+          <p className="login-card-subtitulo">Acesse sua carteira de clientes, pedidos e estoque.</p>
 
         <form onSubmit={handleLogin} className="login-form" noValidate>
           <div className="login-campo">
-            <label htmlFor="login-email" className="login-label">E-MAIL</label>
+            <label htmlFor="login-email" className="login-label">E-mail</label>
             <input
               id="login-email"
               type="email"
@@ -81,13 +79,13 @@ export default function Login() {
           </div>
 
           <div className="login-campo">
-            <label htmlFor="login-senha" className="login-label">SENHA</label>
+            <label htmlFor="login-senha" className="login-label">Senha</label>
             <div className="login-senha">
               <input
                 id="login-senha"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
-                placeholder="••••••••"
+                placeholder="Sua senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={`login-input${errosCampos.senha ? ' login-input--erro' : ''}`}
@@ -120,6 +118,7 @@ export default function Login() {
 
         {/* Rodapé */}
         <p className="login-rodape">© {new Date().getFullYear()} Connect CRM · LR Representações</p>
+        </div>
       </main>
     </div>
   );
