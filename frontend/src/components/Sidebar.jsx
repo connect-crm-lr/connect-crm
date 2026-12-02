@@ -55,7 +55,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="lateral-rodape">
-        <p className="lateral-empresa">LR REPRESENTAÇÕES</p>
+        <p className="lateral-empresa">LR Representações</p>
         <button onClick={handleLogout} className="lateral-sair">
           <LogOut size={17} className="lateral-icone" />
           Sair
