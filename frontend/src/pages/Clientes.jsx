@@ -411,7 +411,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
               <label style={styles.label}>E-mail</label>
-              <input name="email" type="email" value={form.email} onChange={handleChange} style={styles.input} />
+              <input name="email" type="text" inputMode="email" autoComplete="email" value={form.email} onChange={handleChange} style={styles.input} />
               {campoErro('email')}
             </div>
           </div>
