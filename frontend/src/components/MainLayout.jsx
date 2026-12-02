@@ -1,15 +1,17 @@
 import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar'; // <-- Importa a nova Sidebar
+import Sidebar from './Sidebar';
 
 export default function MainLayout() {
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#F3F4F6' }}>
-      {/* Insere o componente Sidebar real */}
+    // Fundo transparente: o linho com a trama sutil vem do body (index.css).
+    <div style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar />
-      
-      {/* Área principal */}
-      <main style={{ flex: 1, padding: '2rem', overflowY: 'auto' }}>
-        <Outlet />
+
+      {/* Área principal: minWidth 0 deixa o conteúdo encolher e as tabelas rolarem por dentro. */}
+      <main style={{ flex: 1, minWidth: 0, padding: '30px clamp(18px, 3vw, 40px) 56px', overflowY: 'auto' }}>
+        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+          <Outlet />
+        </div>
       </main>
     </div>
   );

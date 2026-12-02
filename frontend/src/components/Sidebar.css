@@ -1,0 +1,110 @@
+/* Menu lateral (DESIGN 6.1): índigo, ourela sob a logo e item ativo com marquinha vinho. */
+.lateral {
+  width: 240px;
+  flex: none;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 0 16px;
+  background: var(--indigo);
+  color: var(--linho);
+}
+
+.lateral-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 22px 18px;
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 23px;
+}
+.lateral-marca svg {
+  flex: none;
+}
+.lateral-marca em {
+  font-style: normal;
+  color: var(--indigo-claro);
+}
+
+.lateral-ourela {
+  margin: 0 22px 18px;
+}
+
+.lateral-menu {
+  display: grid;
+  gap: 2px;
+  padding: 0 10px;
+  align-content: start;
+}
+
+.lateral-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: var(--raio-botao);
+  color: rgb(239 233 223 / 0.82);
+  font-size: 15px;
+  text-decoration: none;
+}
+.lateral-item:hover {
+  background: rgb(239 233 223 / 0.07);
+  color: var(--linho);
+}
+.lateral-item--ativo,
+.lateral-item--ativo:hover {
+  background: rgb(239 233 223 / 0.11);
+  color: #fff;
+  font-weight: 600;
+}
+/* Marquinha vinho colada na borda esquerda do menu */
+.lateral-item--ativo::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--vinho);
+  border-radius: 0 2px 2px 0;
+}
+.lateral-icone {
+  flex: none;
+}
+
+.lateral-rodape {
+  margin-top: auto;
+  padding: 14px 22px 0;
+  border-top: 1px dashed rgb(239 233 223 / 0.22);
+}
+.lateral-empresa {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--indigo-claro);
+}
+.lateral-sair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--indigo-claro);
+  font-size: 15px;
+  cursor: pointer;
+}
+.lateral-sair:hover {
+  color: var(--linho);
+}
+
+.lateral-item:focus-visible,
+.lateral-sair:focus-visible {
+  outline: 2px solid var(--indigo-claro);
+  outline-offset: 2px;
+}
