@@ -1,0 +1,496 @@
+/* Responsividade (DESIGN 6.4, Etapa 11): celular até 639 px, tablet de 640 a 1023 px e PC a partir de 1024 px.
+   Nada aqui vale a partir de 1024 px: o layout de PC das etapas 4 a 10 não muda.
+   Estilo inline não aceita media query; onde o inline já define a propriedade, a regra de faixa usa !important. */
+
+/* Barra superior do celular (a gaveta do menu fica em Sidebar.css) */
+.topo-celular {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .topo-celular {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    padding: 0 8px;
+    z-index: 40;
+    background: var(--indigo);
+    color: var(--linho);
+  }
+  .topo-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .topo-menu:focus-visible {
+    outline: 2px solid var(--indigo-claro);
+    outline-offset: 2px;
+  }
+  .topo-nome {
+    font-family: var(--fonte-titulo);
+    font-size: 21px;
+    font-weight: 600;
+  }
+  .topo-nome em {
+    font-style: normal;
+    color: var(--indigo-claro);
+  }
+  /* Espaço para a barra fixa e gutter de 16 px */
+  .conteudo-principal {
+    padding: 76px 16px 40px !important;
+  }
+  /* Gaveta aberta: a página não rola por baixo */
+  body.menu-aberto {
+    overflow: hidden;
+  }
+}
+
+/* ---------- Regras gerais de toque e leitura (DESIGN 6.4.2): tablet e celular ---------- */
+@media (max-width: 1023px) {
+  /* Alvos de toque de pelo menos 44 x 44 px */
+  .conteudo-principal :is(button, select, textarea, input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+    min-height: 44px !important;
+  }
+  .conteudo-principal button {
+    min-width: 44px;
+  }
+  .conteudo-principal label:has(> input[type='checkbox']) {
+    min-height: 44px !important; /* sobrescreve o minHeight de 40 px do inline do rótulo */
+    align-items: center;
+  }
+  .conteudo-principal input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  /* Campos com 16 px: o celular não dá zoom ao focar */
+  .conteudo-principal :is(input, select, textarea) {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Título da página cai para 28 px */
+  .conteudo-principal h1 {
+    font-size: 28px !important;
+  }
+  /* O botão principal da tela vai para baixo do título, em largura total */
+  .conteudo-principal .btn-principal-pagina {
+    width: 100%;
+  }
+
+  /* Modais viram uma folha que sobe da parte de baixo: largura total, cantos arredondados só em cima,
+     até 90vh com rolagem interna e os botões fixos no rodapé da folha */
+  .conteudo-principal .modal-fundo {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .conteudo-principal .modal-folha {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 90vh !important;
+    border-radius: 14px 14px 0 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .conteudo-principal .modal-rodape {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 1rem -1.5rem 0 !important;
+    padding: 12px 1.5rem calc(12px + env(safe-area-inset-bottom)) !important;
+    background: var(--papel);
+    border-top: 1px solid var(--borda);
+    flex-wrap: nowrap !important;
+  }
+  .conteudo-principal .modal-rodape > * {
+    flex: 1 1 0;
+  }
+}
+
+/* ---------- Tabelas que viram cartões no celular (DESIGN 6.4.3): data-label + CSS, sem mexer nos dados ---------- */
+@media (max-width: 639px) {
+  .cartoes-moldura {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .tabela-cartoes {
+    display: block;
+    min-width: 0 !important;
+  }
+  /* Cabeçalho escondido só visualmente (leitores de tela continuam lendo) */
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tabela-cartoes tbody {
+    display: block;
+  }
+  .tabela-cartoes tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: var(--papel);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra-card);
+  }
+  .tabela-cartoes td {
+    display: block;
+    padding: 3px 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+  }
+  .tabela-cartoes td:empty {
+    display: none;
+  }
+  .tabela-cartoes td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+  }
+
+  /* Clientes: nome em destaque, cidade e tags embaixo, selo de situação e os botões na base do cartão */
+  .tabela-clientes td::before {
+    display: none;
+  }
+  .tabela-clientes .cel-nome strong {
+    font-size: 1.0625rem;
+  }
+  .tabela-clientes .cel-cidade {
+    color: var(--texto-suave) !important;
+    font-size: 0.9375rem !important;
+  }
+  .tabela-clientes .cel-tags {
+    padding: 6px 0 !important;
+  }
+  .tabela-clientes .cel-acoes {
+    margin-top: 8px;
+    padding-top: 10px !important;
+    border-top: 1px dashed var(--fio) !important;
+  }
+  .tabela-clientes .cel-acoes > div {
+    display: flex !important;
+    width: 100%;
+    gap: 8px;
+  }
+  .tabela-clientes .cel-acoes button {
+    flex: 1;
+  }
+
+  /* Busca em largura total e chips de tag numa linha que rola para o lado */
+  .filtro-busca {
+    flex: 1 1 100% !important;
+    max-width: none !important;
+  }
+  .filtro-tags {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .filtro-tags > * {
+    flex: none;
+  }
+
+  /* Ficha do cliente: tela cheia, com o cabeçalho (nome e fechar) fixo no topo */
+  .ficha {
+    position: fixed !important;
+    inset: 0;
+    z-index: 45;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 16px 28px !important;
+    overflow-y: auto;
+    border-left: 0 !important;
+    box-shadow: none !important;
+  }
+  .ficha-cabecalho {
+    /* Vem antes do aviso "Pedido em aberto" (a ficha é uma coluna flex): o botão fechar, fixo no canto,
+       cobre só o cabeçalho (que reserva espaço para ele) e nunca o aviso */
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -16px 12px !important;
+    padding: 12px 64px 12px 16px !important;
+    background: var(--papel);
+    border-bottom: 1px solid var(--borda);
+  }
+  .ficha-nome {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: 1.375rem !important;
+  }
+  .ficha-fechar {
+    position: fixed !important;
+    top: 6px !important;
+    right: 8px !important;
+    z-index: 3;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .ficha-acoes {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+  }
+  .ficha-acoes > button {
+    width: 100%;
+  }
+  .ficha-abas {
+    overflow-x: auto;
+  }
+}
+
+/* Tablet: a tabela de Clientes perde a coluna menos importante (cidade) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .col-cidade {
+    display: none;
+  }
+}
+
+/* ---------- Dashboard (DESIGN 6.4.3) ---------- */
+@media (max-width: 1023px) {
+  /* Tablet e celular: faixa de números em 2 x 2 */
+  .dash-faixa {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* Pendências em largura total e, embaixo, Negociações e Estoque baixo lado a lado */
+  .dash-pendencias {
+    flex-basis: 100% !important;
+  }
+  .dash-lateral {
+    flex-basis: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 639px) {
+  /* Celular: Pendências primeiro, depois a faixa, depois Estoque baixo e Negociações (uma coluna) */
+  .dash-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .dash-colunas,
+  .dash-lateral {
+    display: contents !important;
+  }
+  .dash-pendencias {
+    order: 1;
+  }
+  .dash-faixa {
+    order: 2;
+    margin-bottom: 0 !important;
+  }
+  .dash-estoque {
+    order: 3;
+  }
+  .dash-negociacoes {
+    order: 4;
+  }
+}
+
+/* ---------- Funil (DESIGN 6.4.3): colunas com rolagem lateral e encaixe ---------- */
+@media (max-width: 1023px) {
+  /* Tablet: colunas de 240 px com rolagem lateral; cada coluna encaixa ao deslizar */
+  .funil-quadro {
+    grid-template-columns: repeat(5, 240px) !important;
+    scroll-snap-type: x mandatory;
+  }
+  .funil-coluna {
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 639px) {
+  /* Celular: uma coluna por vez (85% da largura, mostrando a borda da próxima) */
+  .funil-quadro {
+    grid-template-columns: repeat(5, 85%) !important;
+  }
+}
+
+/* ---------- Catálogo (DESIGN 6.4.3) ---------- */
+@media (max-width: 1023px) {
+  .catalogo-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 639px) {
+  .catalogo-grade {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .catalogo-foto {
+    height: 120px !important;
+  }
+}
+
+/* ---------- Estoque (DESIGN 6.4.3): cartões no celular ---------- */
+@media (max-width: 639px) {
+  .tabela-estoque tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+  }
+  .tabela-estoque td {
+    grid-column: 1;
+  }
+  .tabela-estoque td:nth-child(1) {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  /* Cor antes do código, como no cabeçalho do cartão */
+  .tabela-estoque td:nth-child(3) {
+    order: 2;
+  }
+  .tabela-estoque td:nth-child(2) {
+    order: 3;
+  }
+  .tabela-estoque td:nth-child(2)::before,
+  .tabela-estoque td:nth-child(3)::before {
+    display: inline;
+    content: attr(data-label) ': ';
+  }
+  .tabela-estoque td:nth-child(1)::before,
+  .tabela-estoque td:nth-child(4)::before {
+    display: none;
+  }
+  /* Metragem grande à direita, com a barrinha embaixo */
+  .tabela-estoque td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    order: 1;
+    min-width: 120px;
+    text-align: right !important;
+  }
+  .estoque-metragem {
+    font-size: 1.375rem;
+  }
+}
+
+/* ---------- Novo Pedido (DESIGN 6.4.3) ---------- */
+@media (max-width: 639px) {
+  /* Linha "tecido + metragem + adicionar" empilhada */
+  .pedido-add > * {
+    flex: 1 1 100% !important;
+    width: 100%;
+  }
+  .pedido-add > button {
+    margin-top: 0 !important;
+  }
+  /* Barra fixa no rodapé com o total e o botão de finalizar (o mesmo botão e o mesmo handler) */
+  .novo-pedido-pagina {
+    padding-bottom: 230px !important;
+  }
+  .conteudo-principal .novo-pedido-resumo {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    max-height: 45vh;
+    overflow-y: auto;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 14px !important;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) !important;
+    border-width: 1px 0 0 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -10px 24px -18px rgb(0 0 0 / 0.6) !important;
+  }
+  .novo-pedido-resumo > h2,
+  .novo-pedido-resumo > dl {
+    display: none !important;
+  }
+  /* Mensagem de erro acima do botão, sempre à vista */
+  .novo-pedido-resumo > .resumo-erro {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  .novo-pedido-resumo > .resumo-total {
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+  .novo-pedido-resumo > button {
+    padding: 0 12px !important;
+  }
+}
+
+/* ---------- Histórico de Vendas (DESIGN 6.4.3) ---------- */
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* Tablet: filtros em 2 colunas (já vale desde 1099 px) e tabela sem a coluna de itens */
+  .hist-col-itens {
+    display: none;
+  }
+  .tabela-historico {
+    min-width: 0 !important;
+  }
+}
+@media (max-width: 639px) {
+  /* Celular: filtros em 1 coluna (a busca vem primeiro) e cards de resumo em 1 coluna */
+  .conteudo-principal .hist-filtros {
+    grid-template-columns: 1fr;
+  }
+  .hist-resumo {
+    grid-template-columns: 1fr !important;
+  }
+  /* Cada pedido vira um cartão: número e data, cliente, total e selo */
+  .tabela-historico tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: center;
+  }
+  .tabela-historico td::before {
+    display: none;
+  }
+  .tabela-historico td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .tabela-historico td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right !important;
+  }
+  .tabela-historico td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tabela-historico td:nth-child(6) {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 1.25rem !important;
+  }
+  .tabela-historico td:nth-child(7) {
+    grid-column: 2;
+    grid-row: 3;
+    text-align: right !important;
+  }
+  .tabela-historico td:nth-child(4),
+  .tabela-historico td:nth-child(5) {
+    display: none;
+  }
+}

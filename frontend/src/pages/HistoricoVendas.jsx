@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileText, Calendar, RefreshCw, Search } from 'lucide-react';
 import { chamarApi } from '../services/api';
+import './HistoricoVendas.css';
 
 // Histórico de vendas (RF-022): consulta os pedidos por período e status e mostra o total do período.
 // Os dados vêm da API: GET /pedidos?inicio&fim&status (lista) e GET /pedidos/total?inicio&fim&status.
@@ -10,6 +11,13 @@ const STATUS = {
   EM_ABERTO: 'Em aberto',
   PAGO: 'Pago',
   CANCELADO: 'Cancelado',
+};
+
+// Cores do selo por status (DESIGN 3 e 5): bolinha e texto.
+const SELOS = {
+  EM_ABERTO: { bolinha: 'var(--ocre)', texto: 'var(--ocre-texto)' },
+  PAGO: { bolinha: 'var(--musgo)', texto: 'var(--musgo)' },
+  CANCELADO: { bolinha: 'var(--vinho)', texto: 'var(--vinho)' },
 };
 
 const FORMAS_PAGAMENTO = {
@@ -123,11 +131,12 @@ export default function HistoricoVendas() {
         <p style={styles.subtitle}>Consulte os pedidos por período e status.</p>
       </div>
 
-      <div style={styles.toolbar}>
-        <div style={{ ...styles.campo, ...styles.campoBusca }}>
+      {/* Filtros numa linha: busca (2fr), data inicial, data final e status. Em telas estreitas, duas colunas. */}
+      <div className="hist-filtros" style={styles.toolbar}>
+        <div style={styles.campo}>
           <label htmlFor="hist-busca" style={styles.label}>Buscar</label>
           <div style={styles.searchBox}>
-            <Search size={16} color="#9CA3AF" style={styles.searchIcon} />
+            <Search size={16} color="var(--texto-fraco)" style={styles.searchIcon} />
             <input
               id="hist-busca"
               type="search"
@@ -185,25 +194,24 @@ export default function HistoricoVendas() {
         </div>
       </div>
 
-      <div style={styles.resumo}>
+      {/* Resumo no padrão da faixa de números do Dashboard */}
+      <section className="hist-resumo" style={styles.resumo} aria-label="Resumo do período">
         <div style={styles.resumoItem}>
           <span style={styles.resumoRotulo}>Total do período</span>
-          <strong style={styles.resumoValor}>
+          <strong className="numero" style={styles.resumoValor}>
             {atual?.total ? dinheiro(atual.total.total) : '—'}
           </strong>
-          <span style={styles.resumoNota}>
-            {atual?.total
-              ? `${contador(atual.total.quantidadePedidos, 'pedido', 'pedidos')} no total · pedidos cancelados não entram`
-              : 'Pedidos cancelados não entram no total'}
-          </span>
+          {atual?.total && (
+            <span style={styles.resumoNota}>{contador(atual.total.quantidadePedidos, 'pedido', 'pedidos')} no total</span>
+          )}
           {/* O total vem da API, para o período e o status; a busca por cliente não o altera. */}
-          <span style={styles.resumoNota}>total do período, sem a busca</span>
+          <span style={styles.resumoNota}>Pedidos cancelados não entram no total. O total ignora a busca.</span>
         </div>
         <div style={styles.resumoItem}>
           <span style={styles.resumoRotulo}>Na lista</span>
-          <strong style={styles.resumoValor}>{atual?.pedidos ? contador(pedidos.length, 'pedido', 'pedidos') : '—'}</strong>
+          <strong className="numero" style={styles.resumoValor}>{atual?.pedidos ? contador(pedidos.length, 'pedido', 'pedidos') : '—'}</strong>
         </div>
-      </div>
+      </section>
 
       {atual?.erro && (
         <div role="alert" style={styles.erroBox}>
@@ -214,47 +222,58 @@ export default function HistoricoVendas() {
         </div>
       )}
 
-      <div style={styles.tableCard}>
+      <div className="cartoes-moldura" style={styles.tableCard}>
         <div style={styles.tableScroll}>
-          <table style={styles.table}>
+          <table className="tabela-cartoes tabela-historico" style={styles.table}>
             <thead>
               <tr>
-                <th style={styles.th}>PEDIDO</th>
-                <th style={styles.th}>CLIENTE</th>
-                <th style={styles.th}>DATA</th>
-                <th style={styles.th}>ITENS</th>
-                <th style={styles.th}>PAGAMENTO</th>
-                <th style={{ ...styles.th, textAlign: 'right' }}>TOTAL</th>
-                <th style={styles.th}>STATUS</th>
+                <th style={styles.th}>Pedido</th>
+                <th style={styles.th}>Cliente</th>
+                <th style={styles.th}>Data</th>
+                <th className="hist-col-itens" style={styles.th}>Itens</th>
+                <th style={styles.th}>Pagamento</th>
+                <th style={{ ...styles.th, textAlign: 'right' }}>Total</th>
+                <th style={styles.th}>Status</th>
               </tr>
             </thead>
             <tbody>
-              {pedidos.map((pedido) => (
-                <tr key={pedido.id} style={styles.tr}>
-                  <td style={styles.tdBold}>{numeroPedido(pedido.id)}</td>
-                  <td style={styles.td}>{pedido.cliente}</td>
-                  <td style={styles.td}>
-                    <div style={styles.dataCelula}>
-                      <Calendar size={14} color="#6B7280" />
-                      {dataBr(pedido.dataPedido)}
-                    </div>
-                  </td>
-                  <td style={styles.td}>
-                    {pedido.itens.map((item) => (
-                      <div key={item.id}>
-                        {item.tecido} {item.descricaoCor} — {metros(item.metragem)}
+              {pedidos.map((pedido) => {
+                const selo = SELOS[pedido.status] ?? SELOS.EM_ABERTO;
+                return (
+                  <tr key={pedido.id} className="hist-linha">
+                    <td data-label="Pedido" style={styles.tdBold}>{numeroPedido(pedido.id)}</td>
+                    <td data-label="Cliente" style={styles.td}>{pedido.cliente}</td>
+                    <td data-label="Data" style={styles.td}>
+                      <div style={styles.dataCelula}>
+                        <Calendar size={14} color="var(--texto-suave)" />
+                        <span className="numero">{dataBr(pedido.dataPedido)}</span>
                       </div>
-                    ))}
-                  </td>
-                  <td style={styles.td}>{FORMAS_PAGAMENTO[pedido.formaPagamento] ?? pedido.formaPagamento}</td>
-                  <td style={{ ...styles.tdBold, textAlign: 'right' }}>{dinheiro(pedido.total)}</td>
-                  <td style={styles.td}>
-                    <span style={styles.badge[pedido.status] ?? styles.badge.EM_ABERTO}>
-                      {STATUS[pedido.status] ?? pedido.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td data-label="Itens" className="hist-col-itens" style={styles.td}>
+                      {pedido.itens.map((item) => (
+                        <div key={item.id}>
+                          {item.tecido} {item.descricaoCor} — {metros(item.metragem)}
+                        </div>
+                      ))}
+                    </td>
+                    <td data-label="Pagamento" style={styles.td}>{FORMAS_PAGAMENTO[pedido.formaPagamento] ?? pedido.formaPagamento}</td>
+                    {/* Pedido cancelado continua com o valor original, mas apagado e riscado (não é venda válida). */}
+                    <td
+                      data-label="Total"
+                      className="numero"
+                      style={{ ...styles.tdBold, textAlign: 'right', ...(pedido.status === 'CANCELADO' ? styles.valorCancelado : {}) }}
+                    >
+                      {dinheiro(pedido.total)}
+                    </td>
+                    <td data-label="Status" style={styles.td}>
+                      <span style={{ ...styles.selo, color: selo.texto }}>
+                        <span aria-hidden="true" style={{ ...styles.bolinha, backgroundColor: selo.bolinha }} />
+                        {STATUS[pedido.status] ?? pedido.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -263,7 +282,7 @@ export default function HistoricoVendas() {
 
         {atual?.pedidos && pedidosDoPeriodo.length === 0 && (
           <div style={styles.emptyState}>
-            <FileText size={32} color="#9CA3AF" />
+            <FileText size={32} color="var(--texto-fraco)" />
             <p>Nenhum pedido encontrado para o período e o status selecionados.</p>
           </div>
         )}
@@ -271,7 +290,7 @@ export default function HistoricoVendas() {
         {/* Há pedidos no período, mas nenhum combina com a busca. */}
         {pedidosDoPeriodo.length > 0 && pedidos.length === 0 && (
           <div style={styles.emptyState}>
-            <FileText size={32} color="#9CA3AF" />
+            <FileText size={32} color="var(--texto-fraco)" />
             <p>Nenhum pedido encontrado para a busca.</p>
           </div>
         )}
@@ -280,47 +299,42 @@ export default function HistoricoVendas() {
   );
 }
 
-// Estilos in-line mantendo o padrão visual das telas anteriores
-const badgeBase = { padding: '0.25rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '600', whiteSpace: 'nowrap' };
-
+// Estilos in-line (cores só por tokens do index.css)
 const styles = {
-  container: { fontFamily: 'sans-serif', paddingBottom: '3rem' },
+  container: { paddingBottom: '3rem' },
   header: { marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  toolbar: { display: 'flex', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-start' },
-  campo: { display: 'flex', flexDirection: 'column', gap: '0.25rem', minWidth: '180px' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#374151' },
-  input: { padding: '0.6rem 0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', backgroundColor: 'white', boxSizing: 'border-box' },
-  inputErro: { borderColor: '#DC2626' },
-  campoBusca: { flex: 1, minWidth: '280px' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  toolbar: { marginBottom: '1.5rem', alignItems: 'start' },
+  campo: { display: 'flex', flexDirection: 'column', gap: '0.375rem', minWidth: 0 },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  input: { minHeight: '42px', padding: '0.5rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', fontSize: '1rem', backgroundColor: 'var(--campo)', color: 'var(--texto)', boxSizing: 'border-box', width: '100%', fontFamily: 'inherit' },
+  inputErro: { border: '1px solid var(--vinho)' },
   searchBox: { position: 'relative' },
   searchIcon: { position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' },
-  searchInput: { width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', backgroundColor: 'white', boxSizing: 'border-box' },
-  erroCampo: { fontSize: '0.75rem', color: '#DC2626', maxWidth: '260px' },
-  resumo: { display: 'flex', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap' },
-  resumoItem: { display: 'flex', flexDirection: 'column', gap: '0.25rem', backgroundColor: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '1rem 1.25rem', minWidth: '220px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
-  resumoRotulo: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280' },
-  resumoValor: { fontSize: '1.5rem', color: '#111827' },
-  resumoNota: { fontSize: '0.75rem', color: '#6B7280' },
-  erroBox: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.875rem' },
-  btnTentar: { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'white', color: '#B91C1C', border: '1px solid #FECACA', padding: '0.35rem 0.65rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '600', cursor: 'pointer' },
-  tableCard: { backgroundColor: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
+  searchInput: { width: '100%', minHeight: '42px', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', fontSize: '1rem', backgroundColor: 'var(--campo)', color: 'var(--texto)', boxSizing: 'border-box', fontFamily: 'inherit' },
+  erroCampo: { fontSize: '0.8125rem', color: 'var(--vinho)' },
+
+  resumo: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1px', backgroundColor: 'var(--borda)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)', overflow: 'hidden', marginBottom: '1.5rem' },
+  resumoItem: { display: 'flex', flexDirection: 'column', gap: '0.25rem', backgroundColor: 'var(--papel)', padding: '1.125rem 1.25rem' },
+  resumoRotulo: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto-suave)' },
+  resumoValor: { fontSize: '1.75rem', fontWeight: '600', color: 'var(--indigo)', lineHeight: 1.2 },
+  resumoNota: { fontSize: '0.8125rem', color: 'var(--texto-suave)' },
+  erroBox: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem 1rem', backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', marginBottom: '1rem', fontSize: '0.9375rem' },
+  btnTentar: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', minHeight: '40px', backgroundColor: 'var(--papel)', color: 'var(--vinho)', border: '1px solid var(--vinho)', padding: '0 0.875rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  tableCard: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)' },
   // Em telas menores a tabela rola na horizontal (AGENTS 7.2).
   tableScroll: { overflowX: 'auto' },
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '860px' },
-  th: { padding: '0.875rem 1rem', borderBottom: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  tr: { borderBottom: '1px solid #E5E7EB' },
-  td: { padding: '1rem', fontSize: '0.875rem', color: '#374151', verticalAlign: 'top' },
-  tdBold: { padding: '1rem', fontSize: '0.875rem', color: '#111827', fontWeight: '600', verticalAlign: 'top' },
+  th: { padding: '0.75rem 1rem', borderBottom: '1px solid var(--borda)', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--texto-suave)', whiteSpace: 'nowrap' },
+  td: { padding: '0.75rem 1rem', fontSize: '0.9375rem', color: 'var(--texto)', verticalAlign: 'top', borderBottom: '1px solid #ece4d6' },
+  tdBold: { padding: '0.75rem 1rem', fontSize: '0.9375rem', color: 'var(--texto)', fontWeight: '600', verticalAlign: 'top', borderBottom: '1px solid #ece4d6', whiteSpace: 'nowrap' },
+  valorCancelado: { color: 'var(--texto-fraco)', textDecoration: 'line-through' },
   dataCelula: { display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' },
 
-  // Badges de status
-  badge: {
-    EM_ABERTO: { ...badgeBase, backgroundColor: '#FEF3C7', color: '#B45309' },
-    PAGO: { ...badgeBase, backgroundColor: '#D1FAE5', color: '#065F46' },
-    CANCELADO: { ...badgeBase, backgroundColor: '#FEE2E2', color: '#B91C1C' },
-  },
+  // Selo de status: bolinha + texto
+  selo: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: '600', whiteSpace: 'nowrap' },
+  bolinha: { width: '8px', height: '8px', borderRadius: '50%' },
 
-  emptyState: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', color: '#6B7280', gap: '0.5rem' },
+  emptyState: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', color: 'var(--texto-suave)', gap: '0.5rem' },
 };

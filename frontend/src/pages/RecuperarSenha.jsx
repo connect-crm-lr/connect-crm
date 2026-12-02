@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import LogoConnect from '../components/LogoConnect';
 
 // Mensagem padrão (AGENTS 6.7): a mesma para qualquer e-mail informado, cadastrado ou não,
 // para a tela não revelar quais e-mails existem.
@@ -31,21 +32,20 @@ export default function RecuperarSenha() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>
-        <div style={styles.logoBox}>
-          <span style={{ color: 'white', fontWeight: 'bold', fontSize: '1.2rem' }}>C</span>
-        </div>
-        <h1 style={styles.title}>Connect CRM</h1>
-        <p style={styles.subtitle}>LR Representações</p>
-      </div>
-
       <div style={styles.card}>
+        <div style={styles.header}>
+          {/* Sobre o fundo claro do card, a logo usa a versão índigo (Apêndice B do DESIGN). */}
+          <LogoConnect tamanho={56} cor="#1f2f58" furos="#f8f5ef" />
+          <h1 style={styles.title}>Connect CRM</h1>
+          <p style={styles.subtitle}>LR Representações</p>
+        </div>
+
         <h2 style={styles.cardTitle}>Esqueci minha senha</h2>
         <p style={styles.cardSubtitle}>Informe o e-mail da sua conta</p>
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label htmlFor="recuperar-email" style={styles.label}>E-MAIL</label>
+            <label htmlFor="recuperar-email" style={styles.label}>E-mail</label>
             <input
               id="recuperar-email"
               type="email"
@@ -74,25 +74,24 @@ export default function RecuperarSenha() {
   );
 }
 
-// Mesmo visual da tela de login.
+// Mesmo visual da tela de login: fundo índigo e card de papel (DESIGN 7.2).
 const styles = {
-  container: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', backgroundColor: '#F9FAFB', fontFamily: 'sans-serif' },
-  header: { textAlign: 'center', marginBottom: '2rem' },
-  logoBox: { width: '48px', height: '48px', backgroundColor: '#4F46E5', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  card: { backgroundColor: 'white', padding: '2.5rem', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', width: '100%', maxWidth: '400px', boxSizing: 'border-box' },
-  cardTitle: { fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: '0 0 0.5rem 0' },
-  cardSubtitle: { fontSize: '0.875rem', color: '#6B7280', marginBottom: '1.5rem' },
+  container: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '24px 16px', backgroundColor: 'var(--indigo)', fontFamily: 'var(--fonte-texto)' },
+  header: { textAlign: 'center', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.75rem', fontWeight: '600', color: 'var(--indigo)', margin: '0.5rem 0 0.25rem 0' },
+  subtitle: { fontSize: '0.875rem', color: 'var(--texto-suave)', margin: 0 },
+  card: { backgroundColor: 'var(--papel)', padding: '2.5rem', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-modal)', width: '100%', maxWidth: '420px', boxSizing: 'border-box' },
+  cardTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.5rem 0' },
+  cardSubtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: '0 0 1.5rem 0' },
   form: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  input: { padding: '0.75rem 1rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '1rem', outline: 'none' },
-  inputErro: { borderColor: '#DC2626' },
-  erroCampo: { color: '#DC2626', fontSize: '0.75rem' },
-  aviso: { backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#047857', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', margin: 0 },
-  submitButton: { backgroundColor: '#4F46E5', color: 'white', padding: '0.75rem', borderRadius: '6px', border: 'none', fontSize: '1rem', fontWeight: '500', cursor: 'pointer' },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  input: { height: '46px', padding: '0 1rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', fontSize: '1rem', backgroundColor: 'var(--campo)', color: 'var(--texto)' },
+  inputErro: { border: '1px solid var(--vinho)' },
+  erroCampo: { color: 'var(--vinho)', fontSize: '0.8125rem' },
+  aviso: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', margin: 0 },
+  submitButton: { backgroundColor: 'var(--vinho)', color: 'var(--linho)', minHeight: '46px', padding: '0.75rem', borderRadius: 'var(--raio-botao)', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' },
   voltar: { marginTop: '1.25rem', textAlign: 'center' },
-  link: { color: '#4F46E5', fontSize: '0.875rem', textDecoration: 'none' },
-  footer: { marginTop: '2rem', fontSize: '0.875rem', color: '#9CA3AF' },
+  link: { color: 'var(--indigo-2)', fontSize: '0.9375rem', textDecoration: 'underline', textUnderlineOffset: '3px' },
+  footer: { marginTop: '2rem', fontSize: '0.875rem', color: 'var(--indigo-claro)' },
 };

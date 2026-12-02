@@ -8,6 +8,7 @@ import {
   listarTecidosParaPedido,
 } from '../services/pedidos';
 import { formatarDinheiro, formatarMetragem, formatarNumeroPedido } from '../utils/formatadores';
+import './NovoPedido.css';
 
 const FORMAS = [
   { valor: 'A_VISTA', texto: 'À vista' },
@@ -174,8 +175,12 @@ export default function NovoPedido() {
 
   const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
+  // Só para exibir no Resumo: o cliente escolhido e a forma de pagamento escolhida.
+  const clienteEscolhido = clientes.find((c) => String(c.id) === String(idCliente));
+  const formaEscolhida = FORMAS.find((f) => f.valor === formaPagamento);
+
   return (
-    <div style={styles.container}>
+    <div className="novo-pedido-pagina" style={styles.container}>
       <div style={styles.header}>
         <h1 style={styles.title}>Novo Pedido</h1>
         <p style={styles.subtitle}>Preencha os dados para registrar uma nova venda</p>
@@ -185,116 +190,118 @@ export default function NovoPedido() {
       {carregando && <p style={styles.subtitle}>Carregando dados...</p>}
       {sucesso && <div role="status" style={styles.alertOk}>{sucesso}</div>}
 
-      <form onSubmit={handleSubmit} noValidate style={styles.form}>
+      <form onSubmit={handleSubmit} noValidate className="novo-pedido-grade">
 
-        {/* Cliente */}
-        <div style={styles.card}>
-          <h2 style={styles.cardTitle}>1. CLIENTE</h2>
-          <div style={styles.inputGroup}>
-            <label style={styles.label}>SELECIONE O CLIENTE *</label>
-            <select
-              value={idCliente}
-              onChange={(e) => { setIdCliente(e.target.value); limparErro('cliente'); }}
-              disabled={Boolean(idNegociacao)}
-              style={styles.input}
-            >
-              <option value="">-- Escolha um cliente --</option>
-              {clientes.map((c) => (
-                <option key={c.id} value={c.id}>{c.nome}</option>
-              ))}
-            </select>
-            {idNegociacao && <p style={styles.hint}>Pedido da negociação #{idNegociacao}: o cliente é o da negociação.</p>}
-            {campoErro('cliente')}
-            {campoErro('idCliente')}
-          </div>
-        </div>
+        {/* Passos 1 a 3, à esquerda; no celular e no tablet o Resumo desce para depois deles */}
+        <div style={styles.passos}>
 
-        {/* Itens */}
-        <div style={styles.card}>
-          <h2 style={styles.cardTitle}>2. ITENS DO PEDIDO (TECIDOS)</h2>
-
-          <div style={styles.addRow}>
-            <div style={{ flex: 3 }}>
-              <label style={styles.subLabel}>Tecido e cor</label>
+          {/* Cliente */}
+          <div style={styles.card}>
+            <h2 style={styles.cardTitle}><span style={styles.passoNumero}>1</span>Cliente</h2>
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Selecione o cliente *</label>
               <select
-                value={linhaSel}
-                onChange={(e) => { setLinhaSel(e.target.value); limparErro('linha'); }}
+                value={idCliente}
+                onChange={(e) => { setIdCliente(e.target.value); limparErro('cliente'); }}
+                disabled={Boolean(idNegociacao)}
                 style={styles.input}
               >
-                <option value="">Selecione o tecido e a cor</option>
-                {estoque.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.tecido} — {l.descricaoCor} ({formatarMetragem(l.metragem)} em estoque)
-                  </option>
+                <option value="">-- Escolha um cliente --</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nome}</option>
                 ))}
               </select>
-              {campoErro('linha')}
+              {idNegociacao && <p style={styles.hint}>Pedido da negociação #{idNegociacao}: o cliente é o da negociação.</p>}
+              {campoErro('cliente')}
+              {campoErro('idCliente')}
             </div>
-            <div style={{ flex: 1 }}>
-              <label style={styles.subLabel}>Metragem (m)</label>
-              <input
-                type="number" step="0.01" placeholder="0,00" value={metragemSel}
-                onChange={(e) => { setMetragemSel(e.target.value); limparErro('metragemSel'); }}
-                style={styles.input}
-              />
-              {campoErro('metragemSel')}
-            </div>
-            <button type="button" onClick={adicionarItem} style={styles.btnAddItem}>
-              <Plus size={16} /> Adicionar Tecido
-            </button>
           </div>
 
-          <div style={styles.itemsList}>
-            {itens.length === 0 && <p style={styles.hint}>Nenhum tecido adicionado.</p>}
-            {itens.map((item, idx) => {
-              const linha = linhaPorId(item.idEstoque);
-              const preco = precoDaLinha(linha);
-              const subtotal = Number(item.metragem || 0) * preco;
-              return (
-                <div key={item.idEstoque}>
-                  <div style={styles.itemRow}>
-                    <div style={{ flex: 3 }}>
-                      <span style={styles.itemNome}>{linha?.tecido}</span>
-                      <span style={styles.itemCor}> — {linha?.descricaoCor}</span>
+          {/* Itens */}
+          <div style={styles.card}>
+            <h2 style={styles.cardTitle}><span style={styles.passoNumero}>2</span>Itens do pedido (tecidos)</h2>
+
+            <div className="pedido-add" style={styles.addRow}>
+              <div style={{ flex: '3 1 240px', minWidth: 0 }}>
+                <label style={styles.subLabel}>Tecido e cor</label>
+                <select
+                  value={linhaSel}
+                  onChange={(e) => { setLinhaSel(e.target.value); limparErro('linha'); }}
+                  style={styles.input}
+                >
+                  <option value="">Selecione o tecido e a cor</option>
+                  {estoque.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.tecido} — {l.descricaoCor} ({formatarMetragem(l.metragem)} em estoque)
+                    </option>
+                  ))}
+                </select>
+                {campoErro('linha')}
+              </div>
+              <div style={{ flex: '1 1 110px', minWidth: 0 }}>
+                <label style={styles.subLabel}>Metragem (m)</label>
+                <input
+                  type="number" inputMode="decimal" step="0.01" placeholder="0,00" value={metragemSel}
+                  onChange={(e) => { setMetragemSel(e.target.value); limparErro('metragemSel'); }}
+                  style={styles.input}
+                />
+                {campoErro('metragemSel')}
+              </div>
+              <button type="button" onClick={adicionarItem} style={styles.btnAddItem}>
+                <Plus size={17} /> Adicionar Tecido
+              </button>
+            </div>
+
+            <div style={styles.itemsList}>
+              {itens.length === 0 && <p style={styles.hint}>Nenhum tecido adicionado.</p>}
+              {itens.map((item, idx) => {
+                const linha = linhaPorId(item.idEstoque);
+                const preco = precoDaLinha(linha);
+                const subtotal = Number(item.metragem || 0) * preco;
+                return (
+                  <div key={item.idEstoque}>
+                    <div style={styles.itemRow}>
+                      <div style={{ flex: '3 1 180px', minWidth: 0 }}>
+                        <span style={styles.itemNome}>{linha?.tecido}</span>
+                        <span style={styles.itemCor}> — {linha?.descricaoCor}</span>
+                      </div>
+                      <div style={{ flex: '1 1 100px', minWidth: 0 }}>
+                        <label style={styles.subLabel}>Metragem (m)</label>
+                        <input
+                          type="number" inputMode="decimal" step="0.01" value={item.metragem}
+                          onChange={(e) => alterarMetragem(item.idEstoque, e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.itemValor}>
+                        <span style={styles.subLabel}>Preço/m</span>
+                        <span className="numero" style={styles.itemPreco}>{formatarDinheiro(preco)}</span>
+                      </div>
+                      <div style={styles.itemValor}>
+                        <span style={styles.subLabel}>Subtotal</span>
+                        <span className="numero" style={styles.subtotalText}>{formatarDinheiro(subtotal)}</span>
+                      </div>
+                      <button
+                        type="button" onClick={() => removerItem(item.idEstoque)}
+                        style={styles.btnRemove} aria-label={`Remover ${linha?.tecido ?? 'item'}`}
+                      >
+                        <Trash2 size={16} /> Remover
+                      </button>
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <label style={styles.subLabel}>Metragem (m)</label>
-                      <input
-                        type="number" step="0.01" value={item.metragem}
-                        onChange={(e) => alterarMetragem(item.idEstoque, e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <span style={styles.subLabel}>Preço/m</span>
-                      <span style={styles.itemPreco}>{formatarDinheiro(preco)}</span>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <span style={styles.subLabel}>Subtotal</span>
-                      <span style={styles.subtotalText}>{formatarDinheiro(subtotal)}</span>
-                    </div>
-                    <button
-                      type="button" onClick={() => removerItem(item.idEstoque)}
-                      style={styles.btnRemove} aria-label={`Remover ${linha?.tecido ?? 'item'}`}
-                    >
-                      <Trash2 size={18} color="#DC2626" />
-                    </button>
+                    {campoErro(`item${idx}`)}
                   </div>
-                  {campoErro(`item${idx}`)}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+            {campoErro('itens')}
           </div>
-          {campoErro('itens')}
-        </div>
 
-        {/* Pagamento e Total */}
-        <div style={styles.card}>
-          <h2 style={styles.cardTitle}>3. PAGAMENTO E TOTAL</h2>
+          {/* Pagamento */}
+          <div style={styles.card}>
+            <h2 style={styles.cardTitle}><span style={styles.passoNumero}>3</span>Pagamento</h2>
 
-          <div style={styles.paymentRow}>
-            <div style={{ flex: 1, ...styles.inputGroup }}>
-              <label style={styles.label}>FORMA DE PAGAMENTO *</label>
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Forma de pagamento *</label>
               <select
                 value={formaPagamento}
                 onChange={(e) => { setFormaPagamento(e.target.value); limparErro('formaPagamento'); }}
@@ -308,21 +315,38 @@ export default function NovoPedido() {
                 Pago no ato
               </label>
             </div>
-
-            <div style={styles.totalBox}>
-              <span style={styles.totalLabel}>TOTAL DO PEDIDO:</span>
-              <span style={styles.totalValue}>{formatarDinheiro(valorTotal)}</span>
-            </div>
           </div>
         </div>
 
-        {erroGeral && <div role="alert" style={styles.alertError}>{erroGeral}</div>}
+        {/* Resumo: fica fixo ao lado no computador (sticky) */}
+        <aside className="novo-pedido-resumo" style={styles.resumo} aria-label="Resumo do pedido">
+          <h2 style={styles.resumoTitulo}>Resumo</h2>
+          <dl style={styles.resumoLista}>
+            <div style={styles.resumoLinha}>
+              <dt style={styles.resumoRotulo}>Cliente</dt>
+              <dd style={styles.resumoValor}>{clienteEscolhido ? clienteEscolhido.nome : '—'}</dd>
+            </div>
+            <div style={styles.resumoLinha}>
+              <dt style={styles.resumoRotulo}>Itens</dt>
+              <dd className="numero" style={styles.resumoValor}>{itens.length}</dd>
+            </div>
+            <div style={styles.resumoLinha}>
+              <dt style={styles.resumoRotulo}>Pagamento</dt>
+              <dd style={styles.resumoValor}>{formaEscolhida?.texto}{pagoNoAto ? ' · pago no ato' : ''}</dd>
+            </div>
+          </dl>
 
-        <div style={styles.footerActions}>
+          <div className="resumo-total" style={styles.totalBox}>
+            <span style={styles.totalLabel}>Total do pedido</span>
+            <span className="numero" style={styles.totalValue}>{formatarDinheiro(valorTotal)}</span>
+          </div>
+
+          {erroGeral && <div role="alert" className="resumo-erro" style={styles.alertError}>{erroGeral}</div>}
+
           <button type="submit" disabled={enviando || carregando} style={styles.btnSubmit}>
             <CheckCircle size={18} /> {enviando ? 'Criando...' : 'Finalizar e Criar Pedido'}
           </button>
-        </div>
+        </aside>
 
       </form>
     </div>
@@ -330,35 +354,42 @@ export default function NovoPedido() {
 }
 
 const styles = {
-  container: { fontFamily: 'sans-serif', paddingBottom: '3rem' },
+  container: { paddingBottom: '3rem' },
   header: { marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  form: { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
-  card: { backgroundColor: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '1.5rem', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
-  cardTitle: { fontSize: '0.75rem', fontWeight: '600', color: '#9CA3AF', letterSpacing: '0.05em', marginBottom: '1rem', textTransform: 'uppercase' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  passos: { display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 },
+  card: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', padding: '1.25rem 1.5rem 1.5rem', boxShadow: 'var(--sombra-card)' },
+  cardTitle: { display: 'flex', alignItems: 'center', gap: '0.75rem', fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: '0 0 1rem 0', paddingBottom: '0.75rem', borderBottom: '1px dashed var(--fio)' },
+  passoNumero: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--indigo)', color: 'var(--linho)', fontFamily: 'var(--fonte-texto)', fontSize: '0.9375rem', fontWeight: '600' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  subLabel: { fontSize: '0.7rem', fontWeight: '500', color: '#6B7280', marginBottom: '0.25rem', display: 'block' },
-  input: { padding: '0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', width: '100%', boxSizing: 'border-box', backgroundColor: 'white' },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  subLabel: { fontSize: '0.8125rem', fontWeight: '600', color: 'var(--texto-suave)', marginBottom: '0.25rem', display: 'block' },
+  input: { minHeight: '42px', padding: '0.55rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', fontSize: '1rem', width: '100%', boxSizing: 'border-box', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontFamily: 'inherit' },
   addRow: { display: 'flex', gap: '1rem', alignItems: 'flex-start', marginBottom: '1rem', flexWrap: 'wrap' },
-  btnAddItem: { backgroundColor: '#EEF2FF', color: '#4F46E5', border: 'none', padding: '0.75rem 0.9rem', borderRadius: '6px', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '1.1rem', whiteSpace: 'nowrap' },
+  btnAddItem: { minHeight: '42px', backgroundColor: 'var(--papel)', color: 'var(--texto)', border: '1px solid var(--borda)', padding: '0 1rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '1.5rem', whiteSpace: 'nowrap' },
   itemsList: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
-  itemRow: { display: 'flex', gap: '1rem', alignItems: 'center', backgroundColor: '#F9FAFB', padding: '1rem', borderRadius: '6px', border: '1px solid #E5E7EB' },
-  itemNome: { fontSize: '0.875rem', fontWeight: '600', color: '#111827' },
-  itemCor: { fontSize: '0.875rem', color: '#6B7280' },
-  itemPreco: { fontSize: '0.875rem', color: '#374151' },
-  subtotalText: { fontSize: '0.875rem', fontWeight: '600', color: '#111827' },
-  btnRemove: { background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem' },
-  paymentRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' },
-  check: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#374151' },
-  totalBox: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', backgroundColor: '#EEF2FF', padding: '1rem 1.5rem', borderRadius: '8px' },
-  totalLabel: { fontSize: '0.75rem', fontWeight: '600', color: '#4F46E5' },
-  totalValue: { fontSize: '1.5rem', fontWeight: '700', color: '#312E81' },
-  footerActions: { display: 'flex', justifyContent: 'flex-end' },
-  btnSubmit: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#10B981', color: 'white', border: 'none', padding: '0.75rem 1.5rem', borderRadius: '6px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' },
-  hint: { fontSize: '0.8rem', color: '#6B7280', margin: 0 },
-  fieldError: { color: '#DC2626', fontSize: '0.75rem', margin: '0.25rem 0 0 0' },
-  alertError: { backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  alertOk: { backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#047857', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
+  itemRow: { display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', backgroundColor: 'var(--campo)', padding: '0.875rem 1rem', borderRadius: 'var(--raio)', border: '1px solid var(--borda)' },
+  itemNome: { fontSize: '1rem', fontWeight: '600', color: 'var(--texto)' },
+  itemCor: { fontSize: '0.9375rem', color: 'var(--texto-suave)' },
+  itemValor: { flex: '1 1 90px', minWidth: 0, textAlign: 'right' },
+  itemPreco: { fontSize: '0.9375rem', color: 'var(--texto)' },
+  subtotalText: { fontSize: '1rem', fontWeight: '600', color: 'var(--texto)' },
+  btnRemove: { minHeight: '40px', display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: 'var(--vinho)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer', padding: '0 0.5rem' },
+  check: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9375rem', color: 'var(--texto)', minHeight: '40px' },
+
+  resumo: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)', padding: '1.25rem 1.5rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 },
+  resumoTitulo: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0, paddingBottom: '0.75rem', borderBottom: '1px dashed var(--fio)' },
+  resumoLista: { display: 'flex', flexDirection: 'column', gap: '0.625rem', margin: 0 },
+  resumoLinha: { display: 'flex', justifyContent: 'space-between', gap: '1rem' },
+  resumoRotulo: { fontSize: '0.9375rem', color: 'var(--texto-suave)' },
+  resumoValor: { margin: 0, fontSize: '0.9375rem', fontWeight: '600', color: 'var(--texto)', textAlign: 'right', overflowWrap: 'anywhere' },
+  totalBox: { display: 'flex', flexDirection: 'column', gap: '0.25rem', paddingTop: '1rem', borderTop: '1px dashed var(--fio)' },
+  totalLabel: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto-suave)' },
+  totalValue: { fontSize: '1.75rem', fontWeight: '600', color: 'var(--indigo)', lineHeight: 1.2 },
+  btnSubmit: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '46px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.25rem', borderRadius: 'var(--raio-botao)', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' },
+  hint: { fontSize: '0.875rem', color: 'var(--texto-suave)', margin: 0 },
+  fieldError: { color: 'var(--vinho)', fontSize: '0.8125rem', margin: '0.25rem 0 0 0' },
+  alertError: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem' },
+  alertOk: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
 };

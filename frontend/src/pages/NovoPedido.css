@@ -1,0 +1,23 @@
+/* Novo Pedido (DESIGN 7.8): passos à esquerda e Resumo fixo à direita; abaixo de 1100 px, uma coluna. */
+.novo-pedido-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.novo-pedido-resumo {
+  position: sticky;
+  top: 24px;
+}
+@media (max-width: 1099px) {
+  .novo-pedido-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .novo-pedido-resumo {
+    position: static;
+  }
+}
+.novo-pedido-pagina :is(button, input, select):focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}

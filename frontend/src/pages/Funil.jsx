@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { Plus, MessageCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { chamarApi } from '../services/api';
+import { useConfirmacao } from '../components/useConfirmacao';
 
 // Etapas fixas, na ordem do enum EstagioNegociacao (regra 6.3). O valor vai em MAIÚSCULO para a API.
 const ETAPAS = [
-  { id: 'PRIMEIRO_CONTATO', nome: 'Primeiro contato', cor: '#DBEAFE' },
-  { id: 'MOSTRUARIO_ENVIADO', nome: 'Mostruário enviado', cor: '#E0F2FE' },
-  { id: 'AGUARDANDO_RESPOSTA', nome: 'Aguardando resposta', cor: '#FFEDD5' },
-  { id: 'FECHADA', nome: 'Fechada', cor: '#FED7AA' },
-  { id: 'PERDIDA', nome: 'Perdida', cor: '#F3F4F6' },
+  { id: 'PRIMEIRO_CONTATO', nome: 'Primeiro contato', cor: 'var(--cinza-etapa)' },
+  { id: 'MOSTRUARIO_ENVIADO', nome: 'Mostruário enviado', cor: 'var(--indigo-3)' },
+  { id: 'AGUARDANDO_RESPOSTA', nome: 'Aguardando resposta', cor: 'var(--ocre)' },
+  { id: 'FECHADA', nome: 'Fechada', cor: 'var(--musgo)' },
+  { id: 'PERDIDA', nome: 'Perdida', cor: 'var(--vinho)' },
 ];
 
 const LIMITE_DESCRICAO = 200;
@@ -28,6 +29,7 @@ function contarNegociacoes(total) {
 
 export default function Funil() {
   const navigate = useNavigate();
+  const { confirmar, dialogo } = useConfirmacao();
 
   const [negociacoes, setNegociacoes] = useState([]);
   // Clientes ativos: opções do "Nova negociação" e telefone para o link do WhatsApp.
@@ -92,10 +94,11 @@ export default function Funil() {
 
   // Trocar a etapa pelo select pede confirmação, no mesmo padrão do "Desativar cliente" da ficha.
   // Cancelando, o select volta para a etapa anterior (o arrastar continua sem pergunta).
-  function aoTrocarEtapa(evento, card) {
+  async function aoTrocarEtapa(evento, card) {
     const novoEstagio = evento.target.value;
     const etapa = ETAPAS.find((e) => e.id === novoEstagio);
-    if (!window.confirm(`Mover para ${etapa.nome}?`)) {
+    const confirmado = await confirmar({ titulo: 'Mover negociação', mensagem: `Mover para ${etapa.nome}?` });
+    if (!confirmado) {
       evento.target.value = card.estagio;
       return;
     }
@@ -127,6 +130,7 @@ export default function Funil() {
 
   return (
     <div style={styles.container}>
+      {dialogo}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Funil de Negociações</h1>
@@ -134,7 +138,7 @@ export default function Funil() {
             {carregando ? 'Carregando...' : `${contarNegociacoes(negociacoes.length)} no total`}
           </p>
         </div>
-        <button type="button" style={styles.btnPrimary} onClick={() => setModalNova(true)} disabled={carregando}>
+        <button type="button" className="btn-principal-pagina" style={styles.btnPrimary} onClick={() => setModalNova(true)} disabled={carregando}>
           <Plus size={18} />
           Nova Negociação
         </button>
@@ -147,12 +151,13 @@ export default function Funil() {
         </div>
       )}
 
-      <div style={styles.board}>
+      <div className="funil-quadro" style={styles.board}>
         {ETAPAS.map((etapa) => {
           const cards = negociacoes.filter((n) => n.estagio === etapa.id);
           return (
             <div
               key={etapa.id}
+              className="funil-coluna"
               style={{ ...styles.column, ...(colunaAlvo === etapa.id ? styles.columnAlvo : {}) }}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -161,16 +166,17 @@ export default function Funil() {
               onDragLeave={() => setColunaAlvo(null)}
               onDrop={(e) => aoSoltar(e, etapa.id)}
             >
-              <div style={{ ...styles.columnHeader, backgroundColor: etapa.cor }}>
-                <span style={styles.columnTitle}>{etapa.nome.toUpperCase()}</span>
-                <span style={styles.columnCount}>{cards.length}</span>
+              <div style={styles.columnHeader}>
+                <span aria-hidden="true" style={{ ...styles.columnBolinha, backgroundColor: etapa.cor }} />
+                <span style={styles.columnTitle}>{etapa.nome}</span>
+                <span className="numero" style={styles.columnCount}>{cards.length}</span>
               </div>
 
               <div style={styles.cardsContainer}>
                 {cards.map((card) => (
                   <div
                     key={card.id}
-                    style={{ ...styles.card, ...(movendo === card.id ? styles.cardMovendo : {}) }}
+                    style={{ ...styles.card, borderTop: `3px solid ${etapa.cor}`, ...(movendo === card.id ? styles.cardMovendo : {}) }}
                     draggable={!movendo}
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', String(card.id));
@@ -199,7 +205,7 @@ export default function Funil() {
                     </label>
 
                     <div style={styles.cardFooter}>
-                      <span style={styles.cardDate} title="Última movimentação">
+                      <span className="numero" style={styles.cardDate} title="Última movimentação">
                         {formatarData(card.dataUltimaMovimentacao)}
                       </span>
                       {telefonePorCliente[card.idCliente] && (
@@ -210,7 +216,7 @@ export default function Funil() {
                           aria-label={`Abrir WhatsApp de ${card.cliente}`}
                           title="Abrir WhatsApp"
                         >
-                          <MessageCircle size={16} color="#10B981" />
+                          <MessageCircle size={17} style={{ color: 'var(--zap)' }} />
                         </button>
                       )}
                     </div>
@@ -224,13 +230,13 @@ export default function Funil() {
       </div>
 
       {fechada && (
-        <div style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-criar-pedido">
-          <div style={styles.modal}>
+        <div className="modal-fundo" style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-criar-pedido">
+          <div className="modal-folha" style={styles.modal}>
             <h2 id="titulo-criar-pedido" style={styles.modalTitle}>Criar pedido para este cliente?</h2>
             <p style={styles.modalTexto}>
               A negociação com <strong>{fechada.cliente}</strong> foi movida para Fechada.
             </p>
-            <div style={styles.modalAcoes}>
+            <div className="modal-rodape" style={styles.modalAcoes}>
               <button type="button" style={styles.btnSecundario} onClick={() => setFechada(null)}>Agora não</button>
               <button type="button" style={styles.btnPrimary} onClick={criarPedido}>Criar pedido</button>
             </div>
@@ -286,11 +292,11 @@ function ModalNovaNegociacao({ clientes, onFechar, onCriada }) {
   }
 
   return (
-    <div style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-nova-negociacao">
-      <form style={styles.modal} onSubmit={salvar} noValidate>
+    <div className="modal-fundo" style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-nova-negociacao">
+      <form className="modal-folha" style={styles.modal} onSubmit={salvar} noValidate>
         <div style={styles.modalTopo}>
           <h2 id="titulo-nova-negociacao" style={styles.modalTitle}>Nova Negociação</h2>
-          <button type="button" style={styles.btnIcone} onClick={onFechar} aria-label="Fechar">
+          <button type="button" style={styles.btnFechar} onClick={onFechar} aria-label="Fechar">
             <X size={18} />
           </button>
         </div>
@@ -324,7 +330,7 @@ function ModalNovaNegociacao({ clientes, onFechar, onCriada }) {
 
         <p style={styles.modalTexto}>A negociação começa em Primeiro contato.</p>
 
-        <div style={styles.modalAcoes}>
+        <div className="modal-rodape" style={styles.modalAcoes}>
           <button type="button" style={styles.btnSecundario} onClick={onFechar}>Cancelar</button>
           <button type="submit" style={styles.btnPrimary} disabled={salvando}>
             {salvando ? 'Salvando...' : 'Criar negociação'}
@@ -338,40 +344,45 @@ function ModalNovaNegociacao({ clientes, onFechar, onCriada }) {
 const styles = {
   // width 0 + minWidth 100%: o quadro não alarga a página (o menu lateral ficaria empurrando a coluna Perdida para fora);
   // quem rola na horizontal, com cabeçalho e contador de cada coluna visíveis, é o próprio quadro.
-  container: { display: 'flex', flexDirection: 'column', height: '100%', fontFamily: 'sans-serif', width: 0, minWidth: '100%' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '500', cursor: 'pointer' },
-  btnSecundario: { backgroundColor: 'white', color: '#374151', border: '1px solid #D1D5DB', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '500', cursor: 'pointer' },
-  btnLink: { background: 'none', border: 'none', color: '#991B1B', fontWeight: '600', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.875rem' },
-  btnIcone: { background: 'none', border: 'none', padding: '0.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center' },
-  alerta: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', backgroundColor: '#FEE2E2', color: '#991B1B', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  board: { display: 'flex', gap: '1rem', overflowX: 'auto', flex: 1, paddingBottom: '1rem' },
-  column: { flex: '1 1 0', minWidth: '210px', backgroundColor: '#F9FAFB', borderRadius: '8px', display: 'flex', flexDirection: 'column', border: '2px solid transparent' },
-  columnAlvo: { borderColor: '#A5B4FC' },
-  columnHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', borderTopLeftRadius: '6px', borderTopRightRadius: '6px', marginBottom: '0.5rem' },
-  columnTitle: { minWidth: 0, fontSize: '0.75rem', fontWeight: '600', color: '#374151', letterSpacing: '0.05em' },
-  columnCount: { flexShrink: 0, backgroundColor: 'rgba(255,255,255,0.6)', padding: '0.1rem 0.5rem', borderRadius: '999px', fontSize: '0.75rem', color: '#374151', fontWeight: '600' },
-  cardsContainer: { padding: '0 0.5rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1, overflowY: 'auto' },
-  card: { backgroundColor: 'white', padding: '1rem', borderRadius: '6px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', border: '1px solid #E5E7EB', cursor: 'grab' },
+  container: { display: 'flex', flexDirection: 'column', height: '100%', width: 0, minWidth: '100%' },
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  btnPrimary: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnSecundario: { minHeight: '42px', backgroundColor: 'var(--papel)', color: 'var(--texto)', border: '1px solid var(--borda)', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnLink: { background: 'none', border: 'none', color: 'var(--vinho)', fontWeight: '600', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.9375rem', minHeight: '40px' },
+  btnIcone: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', cursor: 'pointer', flex: 'none' },
+  btnFechar: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--texto-suave)' },
+  alerta: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem 1rem', backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+
+  // As 5 colunas cabem em 1440 px; se faltar espaço, o quadro inteiro rola na horizontal.
+  board: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(200px, 1fr))', gap: '14px', overflowX: 'auto', alignItems: 'start', flex: 1, paddingBottom: '1rem' },
+  column: { backgroundColor: 'rgba(248, 245, 239, 0.6)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', display: 'flex', flexDirection: 'column', minWidth: 0 },
+  columnAlvo: { border: '1px solid var(--indigo-3)', backgroundColor: 'var(--papel)' },
+  columnHeader: { display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 0.875rem', borderBottom: '1px dashed var(--fio)', marginBottom: '0.625rem' },
+  columnBolinha: { flex: 'none', width: '10px', height: '10px', borderRadius: '50%' },
+  columnTitle: { flex: 1, minWidth: 0, fontSize: '0.9375rem', fontWeight: '600', color: 'var(--texto)' },
+  columnCount: { flex: 'none', fontSize: '0.875rem', color: 'var(--texto-suave)', fontWeight: '600' },
+  cardsContainer: { padding: '0 0.5rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.625rem', flex: 1 },
+  card: { backgroundColor: 'var(--campo)', padding: '0.75rem 0.875rem', borderRadius: 'var(--raio)', borderRight: '1px solid var(--borda)', borderBottom: '1px solid var(--borda)', borderLeft: '1px solid var(--borda)', cursor: 'grab' },
   cardMovendo: { opacity: 0.5 },
-  cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem' },
-  cardClient: { fontSize: '0.875rem', fontWeight: '600', color: '#111827' },
-  badgeGanho: { backgroundColor: '#D1FAE5', color: '#065F46', fontSize: '0.65rem', padding: '0.15rem 0.4rem', borderRadius: '4px', fontWeight: '600' },
-  cardDesc: { fontSize: '0.8rem', color: '#6B7280', margin: '0 0 0.75rem 0', lineHeight: '1.4' },
-  moverLabel: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: '#6B7280', marginBottom: '0.75rem' },
-  moverSelect: { flex: 1, fontSize: '0.75rem', padding: '0.25rem', border: '1px solid #D1D5DB', borderRadius: '4px', backgroundColor: 'white' },
-  cardFooter: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  cardDate: { fontSize: '0.75rem', color: '#9CA3AF' },
-  vazio: { fontSize: '0.8rem', color: '#9CA3AF', textAlign: 'center', margin: '1rem 0' },
-  overlay: { position: 'fixed', inset: 0, backgroundColor: 'rgba(17,24,39,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
-  modal: { backgroundColor: 'white', borderRadius: '8px', padding: '1.5rem', width: '100%', maxWidth: '440px', display: 'flex', flexDirection: 'column', boxShadow: '0 10px 25px rgba(0,0,0,0.15)' },
+  cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.375rem' },
+  cardClient: { fontSize: '0.9375rem', fontWeight: '600', color: 'var(--texto)', overflowWrap: 'anywhere' },
+  badgeGanho: { backgroundColor: 'var(--musgo-fundo)', color: 'var(--musgo)', fontSize: '0.75rem', padding: '0.1rem 0.4rem', borderRadius: '2px', fontWeight: '600' },
+  cardDesc: { fontSize: '0.875rem', color: 'var(--texto-suave)', margin: '0 0 0.625rem 0', lineHeight: '1.4' },
+  moverLabel: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '0.25rem', fontSize: '0.8125rem', color: 'var(--texto-suave)', marginBottom: '0.625rem' },
+  moverSelect: { width: '100%', minWidth: 0, height: '32px', fontSize: '0.8125rem', padding: '0 0.25rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)' },
+  cardFooter: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' },
+  cardDate: { fontSize: '0.8125rem', color: 'var(--texto-suave)' },
+  vazio: { fontSize: '0.875rem', color: 'var(--texto-fraco)', textAlign: 'center', margin: '1rem 0' },
+
+  overlay: { position: 'fixed', inset: 0, backgroundColor: 'rgba(31, 47, 88, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '1rem' },
+  modal: { backgroundColor: 'var(--papel)', borderRadius: 'var(--raio)', padding: '1.5rem', width: '100%', maxWidth: '440px', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: 'var(--sombra-modal)' },
   modalTopo: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
-  modalTitle: { fontSize: '1.125rem', fontWeight: '600', color: '#111827', margin: 0 },
-  modalTexto: { fontSize: '0.875rem', color: '#4B5563', margin: '0.75rem 0 0' },
-  modalAcoes: { display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' },
-  campoLabel: { fontSize: '0.875rem', fontWeight: '500', color: '#374151', margin: '0.75rem 0 0.25rem' },
-  input: { padding: '0.5rem 0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem' },
-  erroCampo: { fontSize: '0.75rem', color: '#DC2626', marginTop: '0.25rem' },
+  modalTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0 },
+  modalTexto: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: '0.75rem 0 0' },
+  modalAcoes: { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.5rem' },
+  campoLabel: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)', margin: '0.75rem 0 0.25rem' },
+  input: { minHeight: '42px', padding: '0.5rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', fontFamily: 'inherit' },
+  erroCampo: { fontSize: '0.8125rem', color: 'var(--vinho)', marginTop: '0.25rem' },
 };

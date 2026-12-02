@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search, Plus, MessageSquare, X } from 'lucide-react';
 import FichaCliente from '../components/FichaCliente';
+import { useConfirmacao } from '../components/useConfirmacao';
+import './Clientes.css';
 import { listarClientes, criarCliente, atualizarCliente, reativarCliente } from '../services/clientes';
 import { listarPedidos } from '../services/pedidos';
 import { listarTags, consultarUsoTag, excluirTag } from '../services/tags';
@@ -31,6 +33,7 @@ export default function Clientes() {
   const [idFicha, setIdFicha] = useState(null);
   const [versaoFicha, setVersaoFicha] = useState(0); // muda a cada cliente salvo, para a ficha buscar os dados de novo
   const [modal, setModal] = useState(null); // null = fechado; {} = novo; cliente = edição
+  const { confirmar, dialogo } = useConfirmacao();
 
   const carregarTags = useCallback(async () => {
     try {
@@ -111,9 +114,12 @@ export default function Clientes() {
     try {
       const uso = await consultarUsoTag(tag.id);
       const quantos = pluralClientes(uso.quantidadeClientes);
-      if (!window.confirm(`A tag "${tag.nome}" está em ${quantos}. Excluir remove a tag desses clientes. Deseja excluir?`)) {
-        return;
-      }
+      const confirmado = await confirmar({
+        titulo: 'Excluir tag',
+        mensagem: `A tag "${tag.nome}" está em ${quantos}. Excluir remove a tag desses clientes. Deseja excluir?`,
+        destrutivo: true,
+      });
+      if (!confirmado) return;
       await excluirTag(tag.id);
       if (idTagSelecionada === tag.id) setIdTagSelecionada(null);
       await Promise.all([carregarTags(), carregarClientes()]);
@@ -124,7 +130,8 @@ export default function Clientes() {
   };
 
   return (
-    <div style={styles.layoutWrapper}>
+    <div className="clientes-pagina" style={styles.layoutWrapper}>
+      {dialogo}
 
       <div style={styles.mainContainer}>
         <div style={styles.header}>
@@ -132,15 +139,15 @@ export default function Clientes() {
             <h1 style={styles.title}>Clientes</h1>
             <p style={styles.subtitle}>{pluralClientes(clientes.length)}</p>
           </div>
-          <button style={styles.btnPrimary} onClick={() => setModal({})}>
+          <button className="btn-principal-pagina" style={styles.btnPrimary} onClick={() => setModal({})}>
             <Plus size={18} />
             Novo Cliente
           </button>
         </div>
 
         <div style={styles.toolbar}>
-          <div style={styles.searchBox}>
-            <Search size={18} color="#9CA3AF" style={styles.searchIcon} />
+          <div className="filtro-busca" style={styles.searchBox}>
+            <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
             <input
               type="text"
               placeholder="Buscar por nome..."
@@ -156,10 +163,10 @@ export default function Clientes() {
         </div>
 
         {/* Filtro por tag: "Todos" + uma etiqueta por tag, cada uma com "x" para excluí-la */}
-        <div style={styles.tagFilter}>
+        <div className="filtro-tags" style={styles.tagFilter}>
           <button
             onClick={() => setIdTagSelecionada(null)}
-            style={{ ...styles.chip, padding: '0.3rem 0.75rem', ...(idTagSelecionada === null ? styles.chipAtivo : {}) }}
+            style={{ ...styles.chip, padding: '0.5rem 0.875rem', ...(idTagSelecionada === null ? styles.chipAtivo : {}) }}
           >
             Todos
           </button>
@@ -167,8 +174,9 @@ export default function Clientes() {
             <span key={tag.id} style={{ ...styles.chip, ...(idTagSelecionada === tag.id ? styles.chipAtivo : {}) }}>
               <button onClick={() => setIdTagSelecionada(tag.id)} style={styles.chipNome}>{tag.nome}</button>
               <button
+                className="chip-x"
                 onClick={() => handleExcluirTag(tag)}
-                style={styles.chipX}
+                style={{ ...styles.chipX, ...(idTagSelecionada === tag.id ? styles.chipXAtivo : {}) }}
                 aria-label={`Excluir a tag ${tag.nome}`}
                 title="Excluir tag"
               >
@@ -181,51 +189,77 @@ export default function Clientes() {
         {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
         {sucesso && <div role="status" style={styles.alertOk}>{sucesso}</div>}
 
-        <div style={styles.list}>
-          {clientes.map((cliente) => {
-            const isSelected = idFicha === cliente.id;
+        {/* Lista em tabela: a linha inteira abre a ficha, como antes com o card inteiro */}
+        <div className="cartoes-moldura" style={styles.tabelaCard}>
+          <div style={styles.tabelaScroll}>
+            <table className="tabela-cartoes tabela-clientes" style={styles.tabela}>
+              <thead>
+                <tr>
+                  <th style={styles.th}>Cliente</th>
+                  <th className="col-cidade" style={styles.th}>Cidade/UF</th>
+                  <th style={styles.th}>Tags</th>
+                  <th style={styles.th}>Situação</th>
+                  <th style={{ ...styles.th, textAlign: 'right' }}>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {clientes.map((cliente) => {
+                  const isSelected = idFicha === cliente.id;
 
-            return (
-              <div
-                key={cliente.id}
-                style={{
-                  ...styles.card,
-                  borderColor: isSelected ? '#4F46E5' : '#E5E7EB',
-                  borderWidth: isSelected ? '2px' : '1px',
-                  opacity: cliente.ativo ? 1 : 0.7,
-                }}
-                // A ação de abrir a ficha volta para o CARD INTEIRO (conforme o teu pedido)
-                onClick={() => setIdFicha(cliente.id)}
-              >
-                <div style={styles.cardHeader}>
-                  <h2 style={styles.clientName}>{cliente.nome}</h2>
-                  {comPedidoEmAberto.has(cliente.id) && <span style={styles.badgeWarning}>Pedido em aberto</span>}
-                  {!cliente.ativo && <span style={styles.badgeInativo}>Inativo</span>}
-                </div>
-
-                <p style={styles.clientPhone}>{formatarTelefone(cliente.telefone)}</p>
-
-                <div style={styles.cardFooter}>
-                  <div style={styles.tagsContainer}>
-                    {cliente.tags.map((tag) => (
-                      <span key={tag.id} style={styles.tagBadge}>{tag.nome}</span>
-                    ))}
-                  </div>
-
-                  {cliente.ativo ? (
-                    <button onClick={(e) => handleWhatsAppList(e, cliente)} style={styles.btnWhatsApp}>
-                      <MessageSquare size={16} />
-                      WhatsApp
-                    </button>
-                  ) : (
-                    <button onClick={(e) => handleReativar(e, cliente)} style={styles.btnReativar}>
-                      Reativar
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                  return (
+                    <tr
+                      key={cliente.id}
+                      className="cliente-linha"
+                      style={{
+                        ...styles.tr,
+                        ...(isSelected ? styles.trSelecionada : {}),
+                        opacity: cliente.ativo ? 1 : 0.75,
+                      }}
+                      onClick={() => setIdFicha(cliente.id)}
+                    >
+                      <td data-label="Cliente" className="cel-nome" style={styles.td}>
+                        <strong style={styles.clientName}>{cliente.nome}</strong>
+                        <span style={styles.clientPhone}>{formatarTelefone(cliente.telefone)}</span>
+                      </td>
+                      <td data-label="Cidade/UF" className="col-cidade cel-cidade" style={styles.td}>{[cliente.cidade, cliente.uf].filter(Boolean).join(' / ') || '—'}</td>
+                      <td data-label="Tags" className="cel-tags" style={styles.td}>
+                        <div style={styles.tagsContainer}>
+                          {cliente.tags.map((tag) => (
+                            <span key={tag.id} style={styles.tagBadge}>{tag.nome}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td data-label="Situação" className="cel-situacao" style={styles.td}>
+                        {comPedidoEmAberto.has(cliente.id) && (
+                          <span style={styles.seloAberto}>
+                            <span aria-hidden="true" style={styles.bolinhaAberto} />
+                            Pedido em aberto
+                          </span>
+                        )}
+                        {!cliente.ativo && <span style={styles.badgeInativo}>Inativo</span>}
+                      </td>
+                      <td data-label="Ações" className="cel-acoes" style={{ ...styles.td, textAlign: 'right' }}>
+                        <div style={styles.acoesLinha}>
+                          {cliente.ativo ? (
+                            <button onClick={(e) => handleWhatsAppList(e, cliente)} style={styles.btnWhatsApp}>
+                              <MessageSquare size={16} style={{ color: 'var(--zap)' }} />
+                              WhatsApp
+                            </button>
+                          ) : (
+                            <button onClick={(e) => handleReativar(e, cliente)} style={styles.btnReativar}>
+                              Reativar
+                            </button>
+                          )}
+                          {/* Com a ficha aberta a tabela fica estreita: a linha inteira já abre a ficha. */}
+                          {!idFicha && <button onClick={() => setIdFicha(cliente.id)} style={styles.btnVerFicha}>Ver ficha</button>}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           {carregando && <p style={styles.emptyState}>Carregando clientes...</p>}
           {!carregando && !erro && clientes.length === 0 && (
             <p style={styles.emptyState}>Nenhum cliente encontrado.</p>
@@ -359,45 +393,45 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={styles.modalOverlay}>
-      <div style={styles.modalCard}>
+    <div className="modal-fundo" style={styles.modalOverlay}>
+      <div className="modal-folha" style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>{cliente ? 'Editar Cliente' : 'Novo Cliente'}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="#6B7280" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>NOME *</label>
+            <label style={styles.label}>Nome *</label>
             <input name="nome" type="text" value={form.nome} onChange={handleChange} style={styles.input} />
             {campoErro('nome')}
           </div>
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>TELEFONE (WHATSAPP) *</label>
+              <label style={styles.label}>Telefone (WhatsApp) *</label>
               <input
-                name="telefone" type="text" inputMode="tel" placeholder="(62) 99999-8888"
+                name="telefone" type="tel" inputMode="tel" placeholder="(62) 99999-8888"
                 value={form.telefone} onChange={handleChange} style={styles.input}
               />
               {campoErro('telefone')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>E-MAIL</label>
-              <input name="email" type="text" value={form.email} onChange={handleChange} style={styles.input} />
+              <label style={styles.label}>E-mail</label>
+              <input name="email" type="text" inputMode="email" autoComplete="email" value={form.email} onChange={handleChange} style={styles.input} />
               {campoErro('email')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
             <label style={styles.label}>CPF/CNPJ</label>
-            <input name="cpfCnpj" type="text" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
+            <input name="cpfCnpj" type="text" inputMode="numeric" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
             {campoErro('cpfCnpj')}
           </div>
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 3 }}>
-              <label style={styles.label}>CIDADE</label>
+              <label style={styles.label}>Cidade</label>
               <input name="cidade" type="text" value={form.cidade} onChange={handleChange} style={styles.input} />
               {campoErro('cidade')}
             </div>
@@ -413,7 +447,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>TAGS</label>
+            <label style={styles.label}>Tags</label>
             <div style={styles.tagsContainer}>
               {tags.map((tag) => (
                 <span key={tag} style={styles.tagBadge}>
@@ -446,7 +480,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
 
           {erroGeral && <p role="alert" style={styles.fieldError}>{erroGeral}</p>}
 
-          <div style={styles.modalFooter}>
+          <div className="modal-rodape" style={styles.modalFooter}>
             <button type="button" onClick={onClose} style={styles.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={styles.btnSubmit}>{salvando ? 'Salvando...' : 'Salvar'}</button>
           </div>
@@ -458,51 +492,59 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
 
 const styles = {
   layoutWrapper: { display: 'flex', gap: '1.5rem', height: '100%', alignItems: 'flex-start' },
-  mainContainer: { flex: 1, fontFamily: 'sans-serif' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  title: { fontSize: '1.5rem', fontWeight: '600', color: '#111827', margin: '0 0 0.25rem 0' },
-  subtitle: { fontSize: '0.875rem', color: '#6B7280', margin: 0 },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '0.875rem', fontWeight: '500', cursor: 'pointer' },
+  mainContainer: { flex: 1, minWidth: 0 },
+  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },
+  title: { fontFamily: 'var(--fonte-titulo)', fontSize: 'clamp(30px, 3vw, 38px)', fontWeight: '600', color: 'var(--texto)', margin: '0 0 0.25rem 0', lineHeight: 1.1 },
+  subtitle: { fontSize: '0.9375rem', color: 'var(--texto-suave)', margin: 0 },
+  btnPrimary: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
   toolbar: { display: 'flex', alignItems: 'center', gap: '1.5rem', marginBottom: '1rem', flexWrap: 'wrap' },
-  searchBox: { position: 'relative', flex: 1, minWidth: '250px' },
+  searchBox: { position: 'relative', flex: '1 1 250px', minWidth: 0 },
   searchIcon: { position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' },
-  searchInput: { width: '100%', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' },
-  toggle: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#374151' },
-  tagFilter: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' },
-  chip: { display: 'inline-flex', alignItems: 'center', backgroundColor: 'white', border: '1px solid #D1D5DB', borderRadius: '9999px', fontSize: '0.8rem', color: '#374151', padding: 0, cursor: 'pointer' },
-  chipAtivo: { backgroundColor: '#EEF2FF', borderColor: '#4F46E5', color: '#4F46E5' },
-  chipNome: { background: 'none', border: 'none', color: 'inherit', fontSize: 'inherit', padding: '0.3rem 0.5rem 0.3rem 0.75rem', cursor: 'pointer' },
-  chipX: { display: 'flex', alignItems: 'center', background: 'none', border: 'none', color: '#DC2626', padding: '0.3rem 0.5rem 0.3rem 0.1rem', cursor: 'pointer' },
-  list: { display: 'flex', flexDirection: 'column', gap: '1rem' },
-  card: { backgroundColor: 'white', borderRadius: '8px', padding: '1.25rem', boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)', cursor: 'pointer', transition: 'all 0.2s', borderStyle: 'solid' },
-  cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' },
-  clientName: { fontSize: '1rem', fontWeight: '600', color: '#111827', margin: 0 },
-  badgeWarning: { backgroundColor: '#FEF3C7', color: '#D97706', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '500' },
-  badgeInativo: { backgroundColor: '#F3F4F6', color: '#6B7280', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '500' },
-  clientPhone: { fontSize: '0.875rem', color: '#6B7280', margin: '0 0 1rem 0' },
-  cardFooter: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  tagsContainer: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' },
-  tagBadge: { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#EEF2FF', color: '#4F46E5', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '500' },
-  tagRemover: { display: 'flex', alignItems: 'center', background: 'none', border: 'none', color: '#4F46E5', padding: 0, cursor: 'pointer' },
-  btnWhatsApp: { display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#10B981', color: 'white', border: 'none', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '500', cursor: 'pointer' },
-  btnReativar: { backgroundColor: 'white', color: '#374151', border: '1px solid #D1D5DB', padding: '0.35rem 0.75rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '500', cursor: 'pointer' },
-  emptyState: { textAlign: 'center', color: '#6B7280', padding: '2rem 0' },
-  alertError: { backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  alertOk: { backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#047857', padding: '0.75rem 1rem', borderRadius: '6px', fontSize: '0.875rem', marginBottom: '1rem' },
-  fieldError: { color: '#DC2626', fontSize: '0.75rem', margin: 0 },
+  searchInput: { width: '100%', minHeight: '42px', padding: '0.5rem 1rem 0.5rem 2.5rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', boxSizing: 'border-box' },
+  toggle: { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9375rem', color: 'var(--texto)', minHeight: '40px' },
+  tagFilter: { display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem' },
+  chip: { display: 'inline-flex', alignItems: 'center', backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: '9999px', fontSize: '0.875rem', color: 'var(--texto)', padding: 0, cursor: 'pointer' },
+  chipAtivo: { backgroundColor: 'var(--indigo)', border: '1px solid var(--indigo)', color: 'var(--linho)' },
+  chipNome: { background: 'none', border: 'none', color: 'inherit', fontSize: 'inherit', padding: '0.5rem 0.375rem 0.5rem 0.875rem', cursor: 'pointer' },
+  chipX: { display: 'flex', alignItems: 'center', background: 'none', border: 'none', color: 'var(--texto-fraco)', padding: '0.5rem 0.625rem 0.5rem 0.25rem', cursor: 'pointer' },
+  chipXAtivo: { color: 'var(--indigo-claro)' },
+
+  tabelaCard: { backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-card)' },
+  tabelaScroll: { overflowX: 'auto' },
+  tabela: { width: '100%', borderCollapse: 'collapse' },
+  th: { textAlign: 'left', padding: '0.75rem 0.875rem', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--texto-suave)', borderBottom: '1px solid var(--borda)', whiteSpace: 'nowrap' },
+  tr: { cursor: 'pointer' },
+  trSelecionada: { backgroundColor: 'var(--campo)', boxShadow: 'inset 3px 0 0 var(--indigo)' },
+  td: { padding: '0.75rem 0.875rem', fontSize: '0.9375rem', color: 'var(--texto)', borderBottom: '1px solid #ece4d6', verticalAlign: 'middle' },
+  clientName: { display: 'block', fontWeight: '600', color: 'var(--texto)' },
+  clientPhone: { display: 'block', fontSize: '0.8125rem', color: 'var(--texto-suave)', marginTop: '0.125rem' },
+  tagsContainer: { display: 'flex', gap: '0.375rem', flexWrap: 'wrap' },
+  tagBadge: { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#e9e2d4', color: '#4a453d', padding: '0.2rem 0.5rem', borderRadius: '2px', fontSize: '0.8125rem', fontWeight: '500' },
+  tagRemover: { display: 'flex', alignItems: 'center', background: 'none', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer' },
+  seloAberto: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.8125rem', fontWeight: '600', color: 'var(--ocre-texto)', marginRight: '0.5rem', whiteSpace: 'nowrap' },
+  bolinhaAberto: { width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--ocre)' },
+  badgeInativo: { display: 'inline-block', backgroundColor: 'var(--linho)', color: 'var(--texto-suave)', padding: '0.125rem 0.5rem', borderRadius: '2px', fontSize: '0.8125rem', fontWeight: '600' },
+  acoesLinha: { display: 'inline-flex', gap: '0.5rem', justifyContent: 'flex-end' },
+  btnWhatsApp: { display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '40px', backgroundColor: 'var(--papel)', color: 'var(--texto)', border: '1px solid var(--borda)', padding: '0 0.875rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap' },
+  btnReativar: { minHeight: '40px', backgroundColor: 'var(--musgo)', color: 'white', border: 'none', padding: '0 0.875rem', borderRadius: 'var(--raio-botao)', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer' },
+  btnVerFicha: { minHeight: '40px', backgroundColor: 'transparent', color: 'var(--indigo-2)', border: 'none', padding: '0 0.5rem', fontSize: '0.9375rem', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap' },
+  emptyState: { textAlign: 'center', color: 'var(--texto-suave)', padding: '2rem 0', margin: 0 },
+  alertError: { backgroundColor: 'var(--vinho-fundo)', borderLeft: '3px solid var(--vinho)', color: '#5a1d28', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
+  alertOk: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', marginBottom: '1rem' },
 
   // Modal
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
-  modalCard: { backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '560px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
-  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  modalTitle: { fontSize: '1.25rem', fontWeight: '600', color: '#111827', margin: 0 },
-  closeBtn: { background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31, 47, 88, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: '1rem' },
+  modalCard: { backgroundColor: 'var(--papel)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-modal)', width: '100%', maxWidth: '560px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
+  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' },
+  modalTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0 },
+  closeBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
   form: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-  row: { display: 'flex', gap: '1rem', alignItems: 'flex-start' },
-  label: { fontSize: '0.75rem', fontWeight: '600', color: '#6B7280', letterSpacing: '0.05em' },
-  input: { padding: '0.75rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.875rem', outline: 'none', width: '100%', boxSizing: 'border-box' },
-  modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' },
-  btnCancel: { backgroundColor: 'white', border: '1px solid #D1D5DB', color: '#374151', padding: '0.6rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500', whiteSpace: 'nowrap' },
-  btnSubmit: { backgroundColor: '#4F46E5', color: 'white', border: 'none', padding: '0.5rem 1.5rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.875rem', fontWeight: '500' },
+  row: { display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' },
+  label: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto)' },
+  input: { minHeight: '42px', padding: '0.55rem 0.75rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', backgroundColor: 'var(--campo)', color: 'var(--texto)', fontSize: '1rem', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+  fieldError: { color: 'var(--vinho)', fontSize: '0.8125rem', margin: 0 },
+  modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem', flexWrap: 'wrap' },
+  btnCancel: { minHeight: '42px', backgroundColor: 'var(--papel)', border: '1px solid var(--borda)', color: 'var(--texto)', padding: '0 1.125rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600', whiteSpace: 'nowrap' },
+  btnSubmit: { minHeight: '42px', backgroundColor: 'var(--indigo)', color: 'var(--linho)', border: 'none', padding: '0 1.5rem', borderRadius: 'var(--raio-botao)', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: '600' },
 };

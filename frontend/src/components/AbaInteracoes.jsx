@@ -112,17 +112,17 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={s.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={s.modalOverlay}>
-      <div style={s.modalCard}>
+    <div className="modal-fundo" style={s.modalOverlay}>
+      <div className="modal-folha" style={s.modalCard}>
         <div style={s.modalHeader}>
           <h2 style={s.modalTitle}>Registrar interação</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={s.closeBtn}><X size={20} color="#6B7280" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={s.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={s.form}>
           <div style={s.row}>
             <div style={{ ...s.inputGroup, flex: 1 }}>
-              <label style={s.label}>TIPO *</label>
+              <label style={s.label}>Tipo *</label>
               <select value={tipo} onChange={(e) => { setTipo(e.target.value); limparErro('tipo'); }} style={s.input}>
                 <option value="">Selecione o tipo</option>
                 {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
@@ -130,7 +130,7 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
               {campoErro('tipo')}
             </div>
             <div style={{ ...s.inputGroup, flex: 1 }}>
-              <label style={s.label}>DATA *</label>
+              <label style={s.label}>Data *</label>
               <input
                 type="date" value={data} max={hojeLocal()}
                 onChange={(e) => { setData(e.target.value); limparErro('dataInteracao'); }}
@@ -141,7 +141,7 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
           </div>
 
           <div style={s.inputGroup}>
-            <label style={s.label}>DESCRIÇÃO *</label>
+            <label style={s.label}>Descrição *</label>
             <textarea
               rows={4} value={descricao}
               onChange={(e) => { setDescricao(e.target.value); limparErro('descricao'); }}
@@ -152,7 +152,7 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
 
           {erroGeral && <p role="alert" style={s.fieldError}>{erroGeral}</p>}
 
-          <div style={s.modalFooter}>
+          <div className="modal-rodape" style={s.modalFooter}>
             <button type="button" onClick={onClose} style={s.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={s.btnSubmit}>{salvando ? 'Salvando...' : 'Registrar'}</button>
           </div>

@@ -1,0 +1,13 @@
+/* Tela Clientes (DESIGN 7.4): o que o estilo inline não alcança (hover e foco). */
+.clientes-pagina .cliente-linha:hover {
+  background: #fbf8f2;
+}
+/* O "x" de excluir tag fica discreto e só vira vinho no hover ou no foco. */
+.clientes-pagina .chip-x:hover,
+.clientes-pagina .chip-x:focus-visible {
+  color: var(--vinho);
+}
+.clientes-pagina :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}
