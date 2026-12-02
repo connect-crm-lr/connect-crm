@@ -241,7 +241,7 @@ export default function NovoPedido() {
               <div style={{ flex: '1 1 110px', minWidth: 0 }}>
                 <label style={styles.subLabel}>Metragem (m)</label>
                 <input
-                  type="number" step="0.01" placeholder="0,00" value={metragemSel}
+                  type="number" inputMode="decimal" step="0.01" placeholder="0,00" value={metragemSel}
                   onChange={(e) => { setMetragemSel(e.target.value); limparErro('metragemSel'); }}
                   style={styles.input}
                 />
@@ -268,7 +268,7 @@ export default function NovoPedido() {
                       <div style={{ flex: '1 1 100px', minWidth: 0 }}>
                         <label style={styles.subLabel}>Metragem (m)</label>
                         <input
-                          type="number" step="0.01" value={item.metragem}
+                          type="number" inputMode="decimal" step="0.01" value={item.metragem}
                           onChange={(e) => alterarMetragem(item.idEstoque, e.target.value)}
                           style={styles.input}
                         />

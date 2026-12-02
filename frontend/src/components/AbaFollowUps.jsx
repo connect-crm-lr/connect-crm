@@ -145,8 +145,8 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={s.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={s.modalOverlay}>
-      <div style={s.modalCard}>
+    <div className="modal-fundo" style={s.modalOverlay}>
+      <div className="modal-folha" style={s.modalCard}>
         <div style={s.modalHeader}>
           <h2 style={s.modalTitle}>Novo Follow-up</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={s.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -176,7 +176,7 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
 
           {erroGeral && <p role="alert" style={s.fieldError}>{erroGeral}</p>}
 
-          <div style={s.modalFooter}>
+          <div className="modal-rodape" style={s.modalFooter}>
             <button type="button" onClick={onClose} style={s.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={s.btnSubmit}>{salvando ? 'Salvando...' : 'Salvar'}</button>
           </div>

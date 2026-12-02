@@ -132,7 +132,7 @@ export default function Clientes() {
             <h1 style={styles.title}>Clientes</h1>
             <p style={styles.subtitle}>{pluralClientes(clientes.length)}</p>
           </div>
-          <button style={styles.btnPrimary} onClick={() => setModal({})}>
+          <button className="btn-principal-pagina" style={styles.btnPrimary} onClick={() => setModal({})}>
             <Plus size={18} />
             Novo Cliente
           </button>
@@ -386,8 +386,8 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={styles.modalOverlay}>
-      <div style={styles.modalCard}>
+    <div className="modal-fundo" style={styles.modalOverlay}>
+      <div className="modal-folha" style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>{cliente ? 'Editar Cliente' : 'Novo Cliente'}</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -404,21 +404,21 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
             <div style={{ ...styles.inputGroup, flex: 1 }}>
               <label style={styles.label}>Telefone (WhatsApp) *</label>
               <input
-                name="telefone" type="text" inputMode="tel" placeholder="(62) 99999-8888"
+                name="telefone" type="tel" inputMode="tel" placeholder="(62) 99999-8888"
                 value={form.telefone} onChange={handleChange} style={styles.input}
               />
               {campoErro('telefone')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
               <label style={styles.label}>E-mail</label>
-              <input name="email" type="text" value={form.email} onChange={handleChange} style={styles.input} />
+              <input name="email" type="email" value={form.email} onChange={handleChange} style={styles.input} />
               {campoErro('email')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
             <label style={styles.label}>CPF/CNPJ</label>
-            <input name="cpfCnpj" type="text" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
+            <input name="cpfCnpj" type="text" inputMode="numeric" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
             {campoErro('cpfCnpj')}
           </div>
 
@@ -473,7 +473,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
 
           {erroGeral && <p role="alert" style={styles.fieldError}>{erroGeral}</p>}
 
-          <div style={styles.modalFooter}>
+          <div className="modal-rodape" style={styles.modalFooter}>
             <button type="button" onClick={onClose} style={styles.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={styles.btnSubmit}>{salvando ? 'Salvando...' : 'Salvar'}</button>
           </div>

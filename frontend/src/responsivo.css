@@ -55,3 +55,65 @@
     overflow: hidden;
   }
 }
+
+/* ---------- Regras gerais de toque e leitura (DESIGN 6.4.2): tablet e celular ---------- */
+@media (max-width: 1023px) {
+  /* Alvos de toque de pelo menos 44 x 44 px */
+  .conteudo-principal :is(button, select, textarea, input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+    min-height: 44px !important;
+  }
+  .conteudo-principal button {
+    min-width: 44px;
+  }
+  .conteudo-principal label:has(> input[type='checkbox']) {
+    min-height: 44px;
+    align-items: center;
+  }
+  .conteudo-principal input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  /* Campos com 16 px: o celular não dá zoom ao focar */
+  .conteudo-principal :is(input, select, textarea) {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Título da página cai para 28 px */
+  .conteudo-principal h1 {
+    font-size: 28px !important;
+  }
+  /* O botão principal da tela vai para baixo do título, em largura total */
+  .conteudo-principal .btn-principal-pagina {
+    width: 100% !important;
+  }
+
+  /* Modais viram uma folha que sobe da parte de baixo: largura total, cantos arredondados só em cima,
+     até 90vh com rolagem interna e os botões fixos no rodapé da folha */
+  .conteudo-principal .modal-fundo {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .conteudo-principal .modal-folha {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 90vh !important;
+    border-radius: 14px 14px 0 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .conteudo-principal .modal-rodape {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 1rem -1.5rem 0 !important;
+    padding: 12px 1.5rem calc(12px + env(safe-area-inset-bottom)) !important;
+    background: var(--papel);
+    border-top: 1px solid var(--borda);
+    flex-wrap: nowrap !important;
+  }
+  .conteudo-principal .modal-rodape > * {
+    flex: 1 1 0;
+  }
+}

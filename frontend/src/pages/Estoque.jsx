@@ -42,7 +42,7 @@ export default function Estoque() {
           <h1 style={styles.title}>Estoque</h1>
           <p style={styles.subtitle}>{total} {total === 1 ? 'linha de estoque' : 'linhas de estoque'}</p>
         </div>
-        <button onClick={() => { setAviso(''); setIsModalOpen(true); }} style={styles.btnPrimary}>
+        <button onClick={() => { setAviso(''); setIsModalOpen(true); }} className="btn-principal-pagina" style={styles.btnPrimary}>
           <Plus size={18} />
           Registrar entrada
         </button>
@@ -198,8 +198,8 @@ function ModalNovaEntrada({ onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={styles.modalOverlay}>
-      <div style={styles.modalCard}>
+    <div className="modal-fundo" style={styles.modalOverlay}>
+      <div className="modal-folha" style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>Registrar entrada de estoque</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -253,6 +253,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               <label style={styles.label}>Metragem (m)</label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 placeholder="0,00"
                 value={metragem}
@@ -275,7 +276,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
           {erroGeral && <p role="alert" style={styles.fieldError}>{erroGeral}</p>}
 
-          <div style={styles.modalFooter}>
+          <div className="modal-rodape" style={styles.modalFooter}>
             <button type="button" onClick={onClose} style={styles.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={styles.btnSubmit}>{salvando ? 'Registrando...' : 'Registrar'}</button>
           </div>

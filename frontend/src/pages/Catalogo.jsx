@@ -76,7 +76,7 @@ export default function Catalogo() {
           <h1 style={styles.title}>Catálogo de Tecidos</h1>
           <p style={styles.subtitle}>{total} {total === 1 ? 'tecido cadastrado' : 'tecidos cadastrados'}</p>
         </div>
-        <button onClick={() => setModal({})} style={styles.btnPrimary}>
+        <button onClick={() => setModal({})} className="btn-principal-pagina" style={styles.btnPrimary}>
           <Plus size={18} />
           Novo Tecido
         </button>
@@ -220,8 +220,8 @@ function ModalTecido({ tecido, onClose, onSaved }) {
   const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
-    <div style={styles.modalOverlay}>
-      <div style={styles.modalCard}>
+    <div className="modal-fundo" style={styles.modalOverlay}>
+      <div className="modal-folha" style={styles.modalCard}>
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>{tecido ? 'Editar Tecido' : 'Novo Tecido'}</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -255,25 +255,25 @@ function ModalTecido({ tecido, onClose, onSaved }) {
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
               <label style={styles.label}>Gramatura (g/m²)</label>
-              <input name="gramatura" type="number" value={formData.gramatura} onChange={handleChange} style={styles.input} />
+              <input name="gramatura" type="number" inputMode="numeric" value={formData.gramatura} onChange={handleChange} style={styles.input} />
               {campoErro('gramatura')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
               <label style={styles.label}>Largura (m)</label>
-              <input name="largura" type="number" step="0.01" value={formData.largura} onChange={handleChange} style={styles.input} />
+              <input name="largura" type="number" inputMode="decimal" step="0.01" value={formData.largura} onChange={handleChange} style={styles.input} />
               {campoErro('largura')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
             <label style={styles.label}>Preço por metro (R$) *</label>
-            <input name="precoMetro" type="number" step="0.01" value={formData.precoMetro} onChange={handleChange} style={styles.input} />
+            <input name="precoMetro" type="number" inputMode="decimal" step="0.01" value={formData.precoMetro} onChange={handleChange} style={styles.input} />
             {campoErro('precoMetro')}
           </div>
 
           {erroGeral && <p role="alert" style={styles.fieldError}>{erroGeral}</p>}
 
-          <div style={styles.modalFooter}>
+          <div className="modal-rodape" style={styles.modalFooter}>
             <button type="button" onClick={onClose} style={styles.btnCancel}>Cancelar</button>
             <button type="submit" disabled={salvando} style={styles.btnSubmit}>{salvando ? 'Salvando...' : 'Salvar'}</button>
           </div>

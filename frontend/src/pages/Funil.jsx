@@ -134,7 +134,7 @@ export default function Funil() {
             {carregando ? 'Carregando...' : `${contarNegociacoes(negociacoes.length)} no total`}
           </p>
         </div>
-        <button type="button" style={styles.btnPrimary} onClick={() => setModalNova(true)} disabled={carregando}>
+        <button type="button" className="btn-principal-pagina" style={styles.btnPrimary} onClick={() => setModalNova(true)} disabled={carregando}>
           <Plus size={18} />
           Nova Negociação
         </button>
@@ -225,13 +225,13 @@ export default function Funil() {
       </div>
 
       {fechada && (
-        <div style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-criar-pedido">
-          <div style={styles.modal}>
+        <div className="modal-fundo" style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-criar-pedido">
+          <div className="modal-folha" style={styles.modal}>
             <h2 id="titulo-criar-pedido" style={styles.modalTitle}>Criar pedido para este cliente?</h2>
             <p style={styles.modalTexto}>
               A negociação com <strong>{fechada.cliente}</strong> foi movida para Fechada.
             </p>
-            <div style={styles.modalAcoes}>
+            <div className="modal-rodape" style={styles.modalAcoes}>
               <button type="button" style={styles.btnSecundario} onClick={() => setFechada(null)}>Agora não</button>
               <button type="button" style={styles.btnPrimary} onClick={criarPedido}>Criar pedido</button>
             </div>
@@ -287,8 +287,8 @@ function ModalNovaNegociacao({ clientes, onFechar, onCriada }) {
   }
 
   return (
-    <div style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-nova-negociacao">
-      <form style={styles.modal} onSubmit={salvar} noValidate>
+    <div className="modal-fundo" style={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="titulo-nova-negociacao">
+      <form className="modal-folha" style={styles.modal} onSubmit={salvar} noValidate>
         <div style={styles.modalTopo}>
           <h2 id="titulo-nova-negociacao" style={styles.modalTitle}>Nova Negociação</h2>
           <button type="button" style={styles.btnFechar} onClick={onFechar} aria-label="Fechar">
@@ -325,7 +325,7 @@ function ModalNovaNegociacao({ clientes, onFechar, onCriada }) {
 
         <p style={styles.modalTexto}>A negociação começa em Primeiro contato.</p>
 
-        <div style={styles.modalAcoes}>
+        <div className="modal-rodape" style={styles.modalAcoes}>
           <button type="button" style={styles.btnSecundario} onClick={onFechar}>Cancelar</button>
           <button type="submit" style={styles.btnPrimary} disabled={salvando}>
             {salvando ? 'Salvando...' : 'Criar negociação'}
