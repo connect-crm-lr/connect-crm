@@ -134,6 +134,8 @@ export default function Apresentacao() {
         ref.current.style.opacity = t;
         ref.current.style.transform = `translateY(${(1 - t) * 14}px)`;
         ref.current.style.pointerEvents = t > 0.5 ? 'auto' : 'none';
+        // Enquanto está invisível, o bloco não pode receber foco do teclado (Tab).
+        ref.current.style.visibility = t > 0.02 ? 'visible' : 'hidden';
       });
       dicaRef.current.style.opacity = 1 - faixa(p, 0.02, 0.12);
       veuRef.current.style.opacity = 0.75 + faixa(p, 0.55, 0.9) * 0.25;
