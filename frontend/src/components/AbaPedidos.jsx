@@ -3,10 +3,11 @@ import { pagarPedido, cancelarPedido } from '../services/pedidos';
 import { formatarData, formatarDinheiro, formatarMetragem, formatarNumeroPedido } from '../utils/formatadores';
 
 // Selo de status: bolinha + texto (DESIGN 5). Pago musgo, Em aberto ocre, Cancelado vinho.
+// "cor" pinta a bolinha; "corTexto" pinta o texto (o ocre puro não tem contraste como texto: usa --ocre-texto).
 const STATUS = {
-  EM_ABERTO: { texto: 'Em aberto', cor: 'var(--ocre)' },
-  PAGO: { texto: 'Pago', cor: 'var(--musgo)' },
-  CANCELADO: { texto: 'Cancelado', cor: 'var(--vinho)' },
+  EM_ABERTO: { texto: 'Em aberto', cor: 'var(--ocre)', corTexto: 'var(--ocre-texto)' },
+  PAGO: { texto: 'Pago', cor: 'var(--musgo)', corTexto: 'var(--musgo)' },
+  CANCELADO: { texto: 'Cancelado', cor: 'var(--vinho)', corTexto: 'var(--vinho)' },
 };
 const FORMAS = { A_VISTA: 'À vista', CARTAO: 'Cartão', BOLETO: 'Boleto', CHEQUE: 'Cheque' };
 
@@ -53,13 +54,13 @@ export default function AbaPedidos({ pedidos, carregando, erroCarga, onAlterado 
 
       <div style={styles.lista}>
         {ordenados.map((p) => {
-          const st = STATUS[p.status] ?? { texto: p.status, cor: 'var(--texto-suave)' };
+          const st = STATUS[p.status] ?? { texto: p.status, cor: 'var(--texto-suave)', corTexto: 'var(--texto-suave)' };
           const ocupado = processandoId === p.id;
           return (
             <div key={p.id} style={{ ...styles.item, opacity: p.status === 'CANCELADO' ? 0.7 : 1 }}>
               <div style={styles.topo}>
                 <span style={styles.numero}>{formatarNumeroPedido(p.id)}</span>
-                <span style={{ ...styles.selo, color: st.cor }}>
+                <span style={{ ...styles.selo, color: st.corTexto }}>
                   <span aria-hidden="true" style={{ ...styles.bolinha, backgroundColor: st.cor }} />
                   {st.texto}
                 </span>
