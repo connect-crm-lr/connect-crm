@@ -29,6 +29,7 @@ export default function Clientes() {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
   const [idFicha, setIdFicha] = useState(null);
+  const [versaoFicha, setVersaoFicha] = useState(0); // muda a cada cliente salvo, para a ficha buscar os dados de novo
   const [modal, setModal] = useState(null); // null = fechado; {} = novo; cliente = edição
 
   const carregarTags = useCallback(async () => {
@@ -234,7 +235,7 @@ export default function Clientes() {
 
       {idFicha && (
         <FichaCliente
-          key={idFicha}
+          key={`${idFicha}-${versaoFicha}`}
           idCliente={idFicha}
           onClose={() => setIdFicha(null)}
           onEditar={(cliente) => setModal(cliente)}
@@ -253,9 +254,9 @@ export default function Clientes() {
             setModal(null);
             carregarTags();
             carregarClientes();
-            // Reabre a ficha para refletir os dados salvos.
-            setIdFicha(null);
-            setTimeout(() => setIdFicha(salvo.id), 0);
+            // Reabre a ficha para refletir os dados salvos: a versão nova no key faz a ficha remontar e buscar o cliente de novo.
+            setVersaoFicha((v) => v + 1);
+            setIdFicha(salvo.id);
           }}
         />
       )}
