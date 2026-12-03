@@ -4,7 +4,7 @@ import { ChartColumn, Filter, MessageCircle, Receipt, Ruler, Users } from 'lucid
 import LogoConnect from '../components/LogoConnect';
 import './Apresentacao.css';
 
-// Página pública de apresentação do Connect CRM (rota /apresentacao).
+// Página pública de apresentação do Connect CRM: é a página inicial (rota /).
 // É só conteúdo estático: não chama a API e não usa login.
 // No topo, a logo se costura conforme a página rola, sobre um tecido índigo ondulando. A costura é só enfeite:
 // o título, o subtítulo e o botão "Acessar o sistema" já aparecem no primeiro quadro, sem rolar.

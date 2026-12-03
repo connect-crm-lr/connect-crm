@@ -53,7 +53,7 @@ export default function NovoPedido() {
         setClientes(listaClientes);
         setEstoque(linhas);
         setPrecos(Object.fromEntries(tecidos.map((t) => [t.id, t.precoMetro])));
-        // Compatibilidade com o Funil, que ainda manda só o nome do cliente.
+        // Alternativa pelo nome (state.clientePreSelecionado), só quando o idCliente não vem. O Funil já manda o id.
         if (!idClienteDoFunil && nomeClienteDoFunil) {
           const achado = listaClientes.find((c) => c.nome === nomeClienteDoFunil);
           if (achado) setIdCliente(String(achado.id));
@@ -205,7 +205,6 @@ export default function NovoPedido() {
         {/* Passos 1 a 3, à esquerda; no celular e no tablet o Resumo desce para depois deles */}
         <div style={styles.passos}>
 
-          {/* Cliente */}
           <div style={styles.card}>
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>1</span>Cliente</h2>
             <div style={styles.inputGroup}>
@@ -230,7 +229,6 @@ export default function NovoPedido() {
             </div>
           </div>
 
-          {/* Itens */}
           <div style={styles.card}>
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>2</span>Itens do pedido (tecidos)</h2>
 
@@ -314,7 +312,6 @@ export default function NovoPedido() {
             {campoErro('itens')}
           </div>
 
-          {/* Pagamento */}
           <div style={styles.card}>
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>3</span>Pagamento</h2>
 

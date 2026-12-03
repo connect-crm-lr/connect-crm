@@ -1,5 +1,5 @@
-/* Responsividade (DESIGN 6.4, Etapa 11): celular até 639 px, tablet de 640 a 1023 px e PC a partir de 1024 px.
-   Nada aqui vale a partir de 1024 px: o layout de PC das etapas 4 a 10 não muda.
+/* Responsividade (DESIGN 6.4): celular até 639 px, tablet de 640 a 1023 px e PC a partir de 1024 px.
+   Nada aqui vale a partir de 1024 px: o layout de PC não muda.
    Estilo inline não aceita media query; onde o inline já define a propriedade, a regra de faixa usa !important. */
 
 /* Barra superior do celular (a gaveta do menu fica em Sidebar.css) */
