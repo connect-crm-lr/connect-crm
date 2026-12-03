@@ -33,8 +33,9 @@ Issue: [#35](https://github.com/connect-crm-lr/connect-crm/issues/35) · Execuç
 | **I** | Integração com o banco real (transação, concorrência, constraints) | `@SpringBootTest` + PostgreSQL | `backend/src/test/` | CI em todo PR |
 | **M** | Manual de tela (passo a passo no navegador) | roteiro deste plano | — | autor do PR e revisor |
 | **A** | Aceitação com o usuário real | roteiro + SUS | issue 5.3 | Yan e Maria Eduarda |
+| **S** | Sistema (ponta a ponta: navegador, front-end, API e banco) | Playwright | `e2e/` | quem tiver o sistema no ar (execução local, fora do CI) |
 
-Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). Os tipos **M** e **A** são **manuais**.
+Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). O tipo **S** também é automatizado, mas roda localmente. Os tipos **M** e **A** são **manuais**.
 
 ## 4. Ambiente e dados
 
@@ -82,6 +83,7 @@ Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). Os tipos **M
 | RNF-003 | Segurança (senha com hash) | 4.2.3 | CT-RNF003-01, 02 |
 | RNF-004 | Backup e restauração | 4.2.6 | CT-RNF004-01 a 03 |
 | RNF-006 | Padrão de erros da API e CORS | 4.2.1 | CT-RNF006-01 a 05 |
+| Sistema | Fluxo completo do revendedor e recusa por estoque insuficiente (fim a fim) | 6.5 | CT-SIS-01, 02 |
 
 ---
 
@@ -238,6 +240,15 @@ Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). Os tipos **M
 | CT-RNF006-04 | U | **existente** | `GlobalExceptionHandlerTest.integridade_devolve409SemExporODetalheDoBanco` | — | 409 sem detalhe do banco |
 | CT-RNF006-05 | U | **existente** | `GlobalExceptionHandlerTest.erroInesperado_devolve500ComMensagemGenerica` | — | 500 com mensagem genérica |
 
+### 6.11 Testes de sistema (fim a fim, issue 6.5)
+
+Rodam no navegador com o Playwright (pasta `e2e/`; passo a passo no [README do e2e](../e2e/README.md)), contra o sistema inteiro no ar. Cada execução cria os próprios dados, com nome único (sufixo de data e hora), e não altera os dados de demonstração.
+
+| ID | Tipo | Status | Passos | Entrada | Resultado esperado |
+|---|---|---|---|---|---|
+| CT-SIS-01 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-01`: entrar pela landing → login → cadastrar cliente → cadastrar tecido → registrar entrada de 40 m → criar pedido de 12,5 m → conferir o estoque → ver o pedido no Histórico → cancelar pela ficha → conferir o estoque → registrar uma interação pela ficha | tecido a R$ 10,00/m; cor `azul`, código `77` | estoque em 40 m, depois 27,5 m, depois 40 m de volta; pedido de R$ 125,00 "Em aberto" no Histórico e depois "Cancelado"; cor gravada como "Azul"; interação listada na ficha |
+| CT-SIS-02 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-02`: pedir 50 m de um tecido com 10 m | estoque de 10 m | mensagem "Estoque insuficiente"; saldo continua 10 m; nenhum pedido gravado para o cliente (regra 6.1: tudo ou nada) |
+
 ---
 
 ## 7. Resumo
@@ -248,6 +259,8 @@ Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). Os tipos **M
 | Já existentes | 15 | 4 | 6 | 3 | 0 | **28** |
 
 Os automatizados (U + C + I) somam 77 casos. Os manuais (M + A), 24.
+
+Os 2 casos de sistema (S, seção 6.11) são automatizados com o Playwright, rodam localmente e ficam fora desta contagem de 101 casos.
 
 ## 8. Execução e registro
 

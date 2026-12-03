@@ -1,0 +1,14 @@
+{
+  "name": "connect-crm-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Teste de sistema (ponta a ponta) do Connect CRM com Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "relatorio": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
