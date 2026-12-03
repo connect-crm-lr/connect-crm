@@ -92,18 +92,21 @@
 
   /* Modais viram uma folha que sobe da parte de baixo: largura total, cantos arredondados só em cima,
      até 90vh com rolagem interna e os botões fixos no rodapé da folha */
-  .conteudo-principal .modal-fundo {
+  .conteudo-principal .modal-fundo,
+  .confirmacao-lateral .modal-fundo {
     align-items: flex-end !important;
     padding: 0 !important;
   }
-  .conteudo-principal .modal-folha {
+  .conteudo-principal .modal-folha,
+  .confirmacao-lateral .modal-folha {
     width: 100% !important;
     max-width: none !important;
     max-height: 90vh !important;
     border-radius: 14px 14px 0 0 !important;
     padding-bottom: 0 !important;
   }
-  .conteudo-principal .modal-rodape {
+  .conteudo-principal .modal-rodape,
+  .confirmacao-lateral .modal-rodape {
     position: sticky;
     bottom: 0;
     z-index: 1;
@@ -113,7 +116,8 @@
     border-top: 1px solid var(--borda);
     flex-wrap: nowrap !important;
   }
-  .conteudo-principal .modal-rodape > * {
+  .conteudo-principal .modal-rodape > *,
+  .confirmacao-lateral .modal-rodape > * {
     flex: 1 1 0;
   }
 }

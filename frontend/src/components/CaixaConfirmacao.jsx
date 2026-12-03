@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 
 // Caixa de confirmação dentro do sistema (mesmo visual dos modais). É usada pelo hook useConfirmacao.
-// "destrutivo" pinta o botão Confirmar em vinho; o resto usa o índigo.
-export default function CaixaConfirmacao({ titulo, mensagem, destrutivo = false, aoResponder }) {
+// "destrutivo" pinta o botão de confirmar em vinho; o resto usa o índigo.
+// "rotuloConfirmar" troca o texto do botão de confirmar (padrão: "Confirmar"; no Sair é "Sair").
+export default function CaixaConfirmacao({ titulo, mensagem, destrutivo = false, rotuloConfirmar = 'Confirmar', aoResponder }) {
   const idTitulo = useId();
   const idTexto = useId();
   const cancelarRef = useRef(null);
@@ -54,7 +55,7 @@ export default function CaixaConfirmacao({ titulo, mensagem, destrutivo = false,
             onClick={() => aoResponder(true)}
             style={{ ...estilos.btnConfirmar, backgroundColor: destrutivo ? 'var(--vinho)' : 'var(--indigo)' }}
           >
-            Confirmar
+            {rotuloConfirmar}
           </button>
         </div>
       </div>

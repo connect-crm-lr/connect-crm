@@ -12,14 +12,23 @@ import {
 } from 'lucide-react';
 
 import LogoConnect from './LogoConnect';
+import { useConfirmacao } from './useConfirmacao';
 import './Sidebar.css';
 
 // "aberto" e "onFechar" controlam a gaveta do celular (o estado fica no MainLayout).
 export default function Sidebar({ aberto = false, onFechar = () => {} }) {
   const navigate = useNavigate();
   const { sair } = useAuth();
+  const { confirmar, dialogo } = useConfirmacao();
 
-  const handleLogout = () => {
+  // Sair pede confirmação (caixa do sistema, não destrutiva). Cancelar, Esc ou clique fora mantêm a sessão.
+  const handleLogout = async () => {
+    const confirmado = await confirmar({
+      titulo: 'Sair do sistema?',
+      mensagem: 'Você vai precisar entrar de novo para continuar.',
+      rotuloConfirmar: 'Sair',
+    });
+    if (!confirmado) return;
     sair();
     navigate('/login');
   };
@@ -69,6 +78,8 @@ export default function Sidebar({ aberto = false, onFechar = () => {} }) {
         </button>
       </div>
     </aside>
+    {/* A caixa fica fora do menu; a classe aplica a "folha de baixo" no celular (responsivo.css) */}
+    {dialogo && <div className="confirmacao-lateral">{dialogo}</div>}
     </>
   );
 }
