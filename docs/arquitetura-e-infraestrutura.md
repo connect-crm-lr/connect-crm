@@ -114,7 +114,7 @@ A migration V3 separou a cor do código no estoque: `codigo` (opcional, `VARCHAR
 | Camada | O que é | Situação |
 |---|---|---|
 | **Scripts locais** | `database/scripts/backup.sh` e `backup.ps1` rodam `pg_dump` dentro do container e geram um `.sql` com data e hora (`--clean --if-exists --no-owner --no-privileges`); `restaurar.sh` e `restaurar.ps1` restauram com confirmação. Servem para o banco local do Docker | **Implementado** (PR [#28](https://github.com/connect-crm-lr/connect-crm/pull/28), RNF-004) |
-| **Restauração do Neon** | recurso do próprio Neon: voltar o banco a um ponto anterior, dentro da janela do plano. A equipe registrou que a janela do plano grátis é de **6 horas**; esse prazo deve ser conferido no painel do Neon | **Planejado** (documentar em [#97](https://github.com/connect-crm-lr/connect-crm/issues/97)) |
+| **Restauração do Neon** | recurso do próprio Neon: voltar o banco a um ponto anterior, dentro da janela do plano. A janela do plano grátis é de **6 horas**, segundo a [documentação oficial do Neon](https://neon.com/faqs/free-plan-limits-and-quotas) | **Planejado** só a documentação da restauração no repositório ([#97](https://github.com/connect-crm-lr/connect-crm/issues/97)) |
 | **`pg_dump` agendado no GitHub Actions** | workflow diário com o dump do banco de produção, guardado como artefato | **Planejado** ([#97](https://github.com/connect-crm-lr/connect-crm/issues/97), aberta) |
 
 Hoje **não há backup automático de produção** além do recurso do próprio Neon. Depois de restaurar um backup num banco que usa o usuário `connectcrm_app`, é preciso rodar `database/scripts/criar-usuario-app.sql` de novo.
@@ -230,7 +230,7 @@ Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHo
 | Integração | O que faz | Situação |
 |---|---|---|
 | **WhatsApp por link (`wa.me`)** | o botão "Enviar WhatsApp" abre `https://wa.me/<telefone>?text=<mensagem>` no navegador; a mensagem é montada no front. **Não há chamada a API do WhatsApp** | **Implementado** (`frontend/src/pages/Clientes.jsx`, `frontend/src/components/FichaCliente.jsx`) |
-| **cron-job.org** | serviço externo gratuito que chama `GET /actuator/health/liveness` da API a cada 10 minutos (no guia, das 7h às 20h, de segunda a sábado), para a API não dormir no horário de uso. O liveness não consulta o banco, então o Neon continua dormindo | **Implementado** como configuração externa, descrita em `docs/deploy.md` (seção 8); o PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto) ajusta para 24 horas |
+| **cron-job.org** | serviço externo gratuito que chama `GET https://api.connectcrmlr.com.br/actuator/health/liveness` a cada 10 minutos, 24 horas por dia (`*/10 * * * *`), para a API não dormir. O liveness não consulta o banco, então o Neon continua dormindo | **Implementado** como configuração externa, em produção; a documentação no repositório entra pelo PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto) |
 | **GitHub Actions** | CI em todo PR | **Implementado** (`.github/workflows/ci.yml`, PR [#13](https://github.com/connect-crm-lr/connect-crm/pull/13)) |
 | API oficial do WhatsApp, e-mail de recuperação de senha | — | **Não existe** (fora do MVP, `AGENTS.md` seção 9) |
 
@@ -245,7 +245,7 @@ Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHo
 | API → banco | **JDBC** sobre o protocolo do PostgreSQL, com **TLS** (`sslmode=require`) | pool HikariCP |
 | Monitoramento externo | **HTTPS** `GET` | cron-job.org chamando o liveness |
 
-**Domínio:** o front fica em `connectcrmlr.com.br` (e `www`) e a API em `api.connectcrmlr.com.br`; os endereços `.onrender.com` continuam respondendo. A configuração do domínio e do DNS está no PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto).
+**Domínio próprio — Implementado** (em produção desde 02/12/2026): o front fica em `connectcrmlr.com.br` (e `www`) e a API em `api.connectcrmlr.com.br`; os endereços `.onrender.com` continuam respondendo. A documentação do domínio e do DNS entra no repositório pelo PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto).
 
 ## 2.7 Implantação
 
@@ -334,9 +334,9 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 |---|---|---|
 | Multi-tenant | **Não existe** | o sistema é single-tenant por decisão; a seção 1.2 descreve como seria |
 | Backup automático de produção (`pg_dump` agendado) | **Planejado** | issue [#97](https://github.com/connect-crm-lr/connect-crm/issues/97), aberta |
-| Documentação da restauração do Neon | **Planejado** | issue [#97](https://github.com/connect-crm-lr/connect-crm/issues/97); a janela de 6 h do plano grátis ainda precisa ser conferida no painel |
+| Documentação da restauração do Neon | **Planejado** | issue [#97](https://github.com/connect-crm-lr/connect-crm/issues/97); o recurso do Neon já existe (janela de 6 h no plano grátis, conforme a [documentação oficial](https://neon.com/faqs/free-plan-limits-and-quotas)), falta documentar a restauração no repositório |
 | Docker Compose do sistema completo | **Planejado** | issue [#95](https://github.com/connect-crm-lr/connect-crm/issues/95), aberta; hoje só existe o compose do banco |
-| Domínio próprio documentado no repositório | **Planejado** | PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109), aberto |
+| Documentação do domínio próprio no repositório | **Planejado** | PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109), aberto; o domínio em si já está implementado, em produção desde 02/12/2026 |
 | Front-end na Vercel | **Não existe** | a issue previa a Vercel, mas o front foi para o Render (Static Site) |
 | Orquestrador de containers (Kubernetes e similares) | **Não existe** | a hospedagem é o Render, que não exige |
 | Servidor de métricas, alertas e rastreamento | **Não existe** | só o Actuator expõe as métricas; ninguém as coleta |
