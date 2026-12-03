@@ -3,7 +3,7 @@
 Passo a passo para publicar o sistema. Issue de referência: [#43](https://github.com/connect-crm-lr/connect-crm/issues/43).
 
 > [!IMPORTANT]
-> **Hospedagem decidida (planos grátis):** API no **Render** (Web Service com Docker), front no **Render** (Static Site) e banco no **Neon**. O arquivo [`render.yaml`](../render.yaml), na raiz, descreve os dois serviços do Render (Blueprint). Depois do deploy, falta preencher a seção [Endereços](#7-endereços) e a *Versão publicada* do README.
+> **Hospedagem decidida (planos grátis):** API no **Render** (Web Service com Docker), front no **Render** (Static Site) e banco no **Neon**. O arquivo [`render.yaml`](../render.yaml), na raiz, descreve os dois serviços do Render (Blueprint). O sistema já está no ar com domínio próprio (seção [9. Domínio próprio](#9-domínio-próprio)); os endereços de produção estão na seção [7. Endereços](#7-endereços).
 
 ---
 
@@ -81,7 +81,7 @@ Configurar **no painel do Render**, nunca no repositório. As marcadas com *Blue
 | `POSTGRES_USER` | *(usuário dono do Neon)* | *Blueprint.* usuário do banco; na etapa 1 é o dono |
 | `POSTGRES_PASSWORD` | *(senha do dono)* | *Blueprint.* senha do usuário acima |
 | `JWT_SECRET` | *(chave gerada, ver abaixo)* | *Blueprint.* **obrigatória**: chave que assina o token de login. Sem ela, ou com menos de 32 caracteres, a API não sobe |
-| `CORS_ALLOWED_ORIGINS` | `https://connect-crm-front.onrender.com` | *Blueprint.* endereço do front publicado, **sem barra no final**. Mais de um: separar por vírgula |
+| `CORS_ALLOWED_ORIGINS` | `https://connectcrmlr.com.br,https://www.connectcrmlr.com.br,https://connect-crm-front.onrender.com` | *Blueprint.* endereços do front publicado, **sem barra no final**, separados por vírgula. Em produção são as 3 origens do exemplo: o domínio próprio, o `www` e o `.onrender.com` do front (seção 9) |
 | `PORT` | `10000` | o Render define sozinho; sem ela, a API usa 8080 |
 | `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=75` | já vem na imagem (a JVM usa até 75% dos 512 MB); só defina para trocar |
 | `JWT_EXPIRACAO_HORAS` | `8` | opcional, quantas horas o login vale; sem ela, 8 |
@@ -164,7 +164,9 @@ O front é um **Static Site do Render**, declarado no `render.yaml`:
 
    | Variável | Exemplo |
    |---|---|
-   | `VITE_API_URL` | `https://connect-crm-api.onrender.com` |
+   | `VITE_API_URL` | `https://api.connectcrmlr.com.br` |
+
+   Em produção, a API responde no domínio próprio (seção 9). O endereço `https://connect-crm-api.onrender.com` continua respondendo.
 
    O `NODE_VERSION` (24, igual ao CI) já vem no Blueprint.
 
@@ -172,7 +174,7 @@ O front é um **Static Site do Render**, declarado no `render.yaml`:
 
 3. **Rotas do React:** o Blueprint já tem o *rewrite* de `/*` para `/index.html`. Sem ele, recarregar a página em `/clientes` dá erro 404.
 
-> O Vite grava o `VITE_API_URL` no código **na hora do build**. Mudou o endereço da API? Faça um build novo do front.
+> O Vite grava o `VITE_API_URL` no código **na hora do build**. Mudou o endereço da API? Faça um build novo do front. No Render, depois de alterar a variável no serviço do front (*Environment*), use **Save, rebuild, and deploy**: só salvar não refaz o build, e o front continuaria chamando o endereço antigo.
 >
 > Em desenvolvimento não é preciso configurar nada: sem a variável, o front usa `http://localhost:8080` (ver `frontend/.env.example`). O endereço fica em `frontend/src/services/api.js`, junto com a função `chamarApi`, que as telas vão usar quando forem ligadas à API. Ela envia o token do login no cabeçalho `Authorization` e, se a API responder 401, apaga o login salvo (o token é guardado só por `frontend/src/services/sessao.js`).
 
@@ -188,7 +190,7 @@ O deploy tem **2 etapas**: primeiro tudo roda com o usuário **dono** do banco (
    - `POSTGRES_USER` e `POSTGRES_PASSWORD`: o usuário dono e a senha;
    - `JWT_SECRET`: a chave gerada (seção 3.1);
    - `CORS_ALLOWED_ORIGINS`: qualquer valor por enquanto;
-   - `VITE_API_URL`: o endereço que a API vai ter (`https://connect-crm-api.onrender.com`, se o nome do serviço não mudar).
+   - `VITE_API_URL`: o endereço que a API vai ter (`https://connect-crm-api.onrender.com`, se o nome do serviço não mudar). Com o domínio próprio já configurado (seção 9), use `https://api.connectcrmlr.com.br`.
 3. Esperar a API subir. O log mostra o Flyway aplicando as migrations (V1, V2 e V3) e `Started ConnectCrmApplication`. O Render só considera o deploy pronto quando o `GET /actuator/health/liveness` responde 200.
 4. Voltar na API e colocar em `CORS_ALLOWED_ORIGINS` o endereço real do front. O Render reinicia a API.
 5. Conferir os critérios da seção 6.
@@ -235,13 +237,44 @@ Só depois de a etapa 1 funcionar (as tabelas já existem):
 | Item | Valor |
 |---|---|
 | Hospedagem escolhida | Render (API e front, plano grátis) e Neon (banco, plano grátis) |
-| Front | *a definir depois do deploy* |
-| API | *a definir depois do deploy* |
+| Domínio | `connectcrmlr.com.br`, registrado no Registro.br (seção 9) |
+| Front | https://connectcrmlr.com.br e https://www.connectcrmlr.com.br (também responde em https://connect-crm-front.onrender.com) |
+| API | https://api.connectcrmlr.com.br (também responde em https://connect-crm-api.onrender.com) |
 
 ## 8. Cuidados
 
 - **Planos gratuitos que "dormem":** a API do Render dorme depois de 15 min sem requisição e o Neon, depois de 5 min sem conexão. A primeira chamada depois disso acorda os dois e pode levar dezenas de segundos (a API sobe e, em seguida, abre a conexão com o banco). Antes de uma apresentação ou do teste com o usuário (issue 5.3), abra o sistema alguns minutos antes. O health check do Render usa o liveness, que não consulta o banco: ele não impede o Neon de dormir.
-- **Manter a API acordada no horário de uso (cron-job.org):** crie um job gratuito no [cron-job.org](https://cron-job.org) que chama `GET https://connect-crm-api.onrender.com/actuator/health/liveness` (use o endereço real da API) **a cada 10 minutos, das 7h às 20h, de segunda a sábado**, no fuso de Brasília (America/Sao_Paulo). Assim a API não dorme no horário de uso, e o Neon continua dormindo, porque o liveness não consulta o banco. Fora desse horário a API dorme normalmente.
+- **Manter a API acordada (cron-job.org):** crie um job gratuito no [cron-job.org](https://cron-job.org) que chama `GET https://api.connectcrmlr.com.br/actuator/health/liveness` **a cada 10 minutos, 24 horas por dia, todos os dias** (expressão `*/10 * * * *`), no fuso de Brasília (America/Sao_Paulo). Assim a API não dorme, e o Neon continua dormindo, porque o liveness não consulta o banco.
+  - **Por que 24 horas e não só o horário de uso:** com o job restrito a um horário, a API dormia fora dele. Nessa hora o Render devolve uma página própria dele (de serviço acordando) em vez da resposta da API; o cron-job.org registrava essa resposta como falha ("output too large") e **desativou o job sozinho depois de 25 falhas seguidas**.
+  - **Custo:** 24 h x 31 dias = cerca de 744 h por mês, dentro das 750 h grátis do Render, **desde que não haja outro serviço grátis no mesmo workspace do Render** (as horas são somadas por workspace; com um segundo serviço grátis a cota estoura).
+  - Se um dia o job aparecer como desativado no cron-job.org, reative-o e confira o endereço chamado.
 - **Limite do Neon:** o plano grátis tem 100 CU-h por mês de computação. Um banco que fica acordando o tempo todo gasta essa cota mais rápido.
 - **Backup:** os scripts de `database/scripts/` funcionam com o banco local do Docker. No servidor, use os recursos de restauração do próprio Neon ou rode o `pg_dump` pelo endereço direto. Depois de restaurar, rode de novo o script do usuário da aplicação (seção 5, etapa 2).
 - **Dados de teste:** produção começa só com a V1, a V2 e a V3. Nada da `db/dev` vai para o servidor.
+
+## 9. Domínio próprio
+
+O sistema responde em um domínio próprio. Os endereços `.onrender.com` continuam funcionando.
+
+| Item | Endereço |
+|---|---|
+| Front | https://connectcrmlr.com.br e https://www.connectcrmlr.com.br |
+| API | https://api.connectcrmlr.com.br |
+
+1. **Registro:** o domínio `connectcrmlr.com.br` está registrado no Registro.br.
+2. **DNS, em modo avançado** (o Registro.br não aceita `@` nem CNAME na raiz do domínio):
+
+   | Tipo | Nome | Valor |
+   |---|---|---|
+   | A | *(raiz, o próprio domínio)* | `216.24.57.1` |
+   | CNAME | `www` | `connect-crm-front.onrender.com` |
+   | CNAME | `api` | `connect-crm-api.onrender.com` |
+
+3. **Render:** cada domínio é adicionado no serviço certo, em *Settings > Custom Domains*, e depois **verificado** (*Verify*), o que só funciona quando o DNS já propagou:
+   - no **front** (Static Site): `connectcrmlr.com.br` e `www.connectcrmlr.com.br`;
+   - na **API** (Web Service): `api.connectcrmlr.com.br`.
+
+   O HTTPS (certificado) é automático depois da verificação.
+4. **CORS da API:** `CORS_ALLOWED_ORIGINS` com as 3 origens do front, sem barra no final e separadas por vírgula: `https://connectcrmlr.com.br`, `https://www.connectcrmlr.com.br` e `https://connect-crm-front.onrender.com` (seção 3.1). Sem a origem nova, o navegador bloqueia as chamadas do domínio próprio por CORS.
+5. **Front:** `VITE_API_URL` = `https://api.connectcrmlr.com.br`. Como o endereço entra no código na hora do build, depois de alterar a variável use **Save, rebuild, and deploy** no serviço do front (seção 4).
+6. **cron-job.org:** o job passa a chamar o domínio novo da API, 24 horas por dia, a cada 10 minutos (`*/10 * * * *`); o motivo está na seção 8.
