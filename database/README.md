@@ -200,4 +200,83 @@ docker exec connect-crm-db psql -U connectcrm -d connect_crm -c "SELECT (SELECT 
 
 Troque `connectcrm` e `connect_crm` se o seu `.env` usar outro usuário ou outro nome de banco.
 
-Fora do escopo por enquanto: backup automático agendado e backup em nuvem.
+Para o banco de **produção** (Neon), o backup automático está na seção [Backup de produção](#backup-de-produção), logo abaixo.
+
+---
+
+## Backup de produção
+
+O banco de produção (Neon) tem **duas camadas** de proteção, que se completam:
+
+| Camada | O que é | Até quando dá para voltar |
+|---|---|---|
+| **1. Restauração do Neon** | recurso do próprio Neon: devolve o banco a um ponto anterior, sem sair do serviço | a janela do plano: **6 horas no plano grátis** (informação da equipe; confira o prazo no painel do Neon, porque ele depende do plano) |
+| **2. `pg_dump` diário no GitHub Actions** | o workflow `.github/workflows/backup-producao.yml` gera um dump, **criptografa** e guarda como artefato | **14 dias** de artefatos (`retention-days: 14`), um por dia |
+
+A camada 1 serve para desfazer um erro recente (uma exclusão de ontem à noite, por exemplo). A camada 2 serve quando o erro é mais antigo que a janela do Neon ou quando o próprio projeto do Neon se perde.
+
+### Como o workflow funciona
+
+- **Quando roda:** todo dia às **06:00 UTC (03:00 em Brasília)** e também sob demanda (`workflow_dispatch`).
+- **O que faz:** `pg_dump` na versão 17 (o Neon é PostgreSQL 17), em formato *custom* (`-Fc`), com `--no-owner --no-acl`; confere que o dump **não está vazio**; criptografa com `gpg --symmetric` (AES256); confere que o arquivo criptografado abre com a senha cadastrada; e sobe **só o arquivo `.gpg`** como artefato `backup-producao-AAAA-MM-DD`.
+- **Por que criptografa:** o repositório é **público**, e os artefatos do Actions podem ser baixados por terceiros. O dump tem todos os dados do sistema, inclusive o hash da senha do usuário.
+- **Se falhar:** o job fica vermelho na aba Actions (secret faltando, banco inacessível, dump vazio ou arquivo que não abre). Olhe a aba de vez em quando: um backup que falha em silêncio não protege nada.
+
+### Cadastrar os 2 secrets
+
+No GitHub: **Settings > Secrets and variables > Actions > New repository secret**. Os valores **nunca** vão para o repositório, para issues ou para PRs.
+
+| Secret | O que colocar |
+|---|---|
+| `DATABASE_URL_BACKUP` | a URL de conexão **direta** do Neon (host **sem** `-pooler`), com `sslmode=require`, no formato `postgresql://<usuario>:<senha>@<host-direto>/<banco>?sslmode=require`. Use o usuário dono do banco, ou outro com permissão de leitura em todas as tabelas |
+| `BACKUP_PASSPHRASE` | uma senha longa e aleatória, que só criptografa os dumps. **Guarde uma cópia fora do GitHub** (gerenciador de senhas): sem ela, os backups não abrem |
+
+### Rodar manualmente
+
+1. Aba **Actions** do repositório > workflow **Backup de produção**.
+2. **Run workflow**, escolhendo a branch padrão.
+3. Quando terminar, o artefato aparece no fim da página da execução.
+
+O agendamento só vale para o workflow que está na **branch padrão** do repositório, e o GitHub **desliga os workflows agendados** de repositório público sem nenhuma atividade por 60 dias: se isso acontecer, reative o workflow na aba Actions.
+
+### Restaurar um backup de produção
+
+Teste primeiro num banco **descartável**; só depois leve para a produção.
+
+1. **Baixar o artefato:** na página da execução, em *Artifacts*, ou pelo terminal (troque `<id-da-execucao>` e a data):
+
+   ```bash
+   gh run download <id-da-execucao> --name backup-producao-AAAA-MM-DD
+   ```
+
+   Sai o arquivo `connect-crm-AAAA-MM-DD.dump.gpg`.
+
+2. **Descriptografar** (o `gpg` pergunta a `BACKUP_PASSPHRASE`):
+
+   ```bash
+   gpg --output connect-crm.dump --decrypt connect-crm-AAAA-MM-DD.dump.gpg
+   ```
+
+3. **Restaurar num banco descartável** (PostgreSQL 17, em outra porta, sem tocar no `connect-crm-db`):
+
+   ```bash
+   docker run -d --name restauracao-teste -p 5440:5432      -e POSTGRES_USER=restauracao -e POSTGRES_PASSWORD=<senha-descartavel> -e POSTGRES_DB=connect_crm postgres:17
+   docker cp connect-crm.dump restauracao-teste:/tmp/connect-crm.dump
+   docker exec restauracao-teste pg_restore -U restauracao -d connect_crm --no-owner --exit-on-error /tmp/connect-crm.dump
+   ```
+
+4. **Conferir as contagens** com a mesma consulta da seção anterior e comparar com a produção:
+
+   ```bash
+   docker exec restauracao-teste psql -U restauracao -d connect_crm -c "SELECT (SELECT COUNT(*) FROM cliente) AS clientes, (SELECT COUNT(*) FROM tecido) AS tecidos, (SELECT COUNT(*) FROM pedido) AS pedidos, (SELECT COUNT(*) FROM item_pedido) AS itens"
+   ```
+
+5. **Apagar o banco descartável:** `docker rm -f -v restauracao-teste`.
+
+**Restaurar na produção.** Restaure num banco **novo e vazio** do Neon (um banco ou *branch* novo), pela URL **direta**, com o mesmo `pg_restore ... --no-owner --exit-on-error`. Confira as contagens e só então aponte a API para ele (`SPRING_DATASOURCE_URL` no Render). Depois de restaurar, **rode o `database/scripts/criar-usuario-app.sql` de novo** (veja [Usuário da aplicação](#usuário-da-aplicação-privilégio-mínimo)): o dump é gerado com `--no-acl`, então as permissões do `connectcrm_app` não vêm junto, e o usuário pode nem existir no banco novo.
+
+### Cuidados
+
+- O dump em texto claro **nunca** sobe: o workflow o apaga depois de criptografar. Não baixe nem guarde dumps descriptografados em lugares compartilhados, e apague o `connect-crm.dump` depois do teste.
+- Trocar a `BACKUP_PASSPHRASE` vale só para os próximos backups: os antigos continuam precisando da senha antiga.
+- O backup dura 14 dias no GitHub. Para guardar um mês específico por mais tempo, baixe o artefato e guarde o `.gpg` num lugar seguro.
