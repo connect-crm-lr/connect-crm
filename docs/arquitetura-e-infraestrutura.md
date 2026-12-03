@@ -114,12 +114,22 @@ A migration V3 separou a cor do código no estoque: `codigo` (opcional, `VARCHAR
 | Camada | O que é | Situação |
 |---|---|---|
 | **Scripts locais** | `database/scripts/backup.sh` e `backup.ps1` rodam `pg_dump` dentro do container e geram um `.sql` com data e hora (`--clean --if-exists --no-owner --no-privileges`); `restaurar.sh` e `restaurar.ps1` restauram com confirmação. Servem para o banco local do Docker | **Implementado** (PR [#28](https://github.com/connect-crm-lr/connect-crm/pull/28), RNF-004) |
-| **Restauração do Neon** | recurso do próprio Neon: voltar o banco a um ponto anterior, dentro da janela do plano. A janela do plano grátis é de **6 horas**, segundo a [documentação oficial do Neon](https://neon.com/faqs/free-plan-limits-and-quotas) | **Planejado** só a documentação da restauração no repositório ([#97](https://github.com/connect-crm-lr/connect-crm/issues/97)) |
-| **`pg_dump` agendado no GitHub Actions** | workflow diário com o dump do banco de produção, guardado como artefato | **Planejado** ([#97](https://github.com/connect-crm-lr/connect-crm/issues/97), aberta) |
+| **Restauração do Neon** | recurso do próprio Neon: devolve o banco a **qualquer ponto das últimas 6 horas** (janela do plano grátis, segundo a [documentação oficial do Neon](https://neon.com/faqs/free-plan-limits-and-quotas)) | **Implementado** (recurso do Neon, documentado em `database/README.md`, [#97](https://github.com/connect-crm-lr/connect-crm/issues/97)) |
+| **`pg_dump` agendado no GitHub Actions** | workflow `.github/workflows/backup-producao.yml`, descrito abaixo | **Implementado** ([#97](https://github.com/connect-crm-lr/connect-crm/issues/97), PR [#110](https://github.com/connect-crm-lr/connect-crm/pull/110)) |
 
-Hoje **não há backup automático de produção** além do recurso do próprio Neon. Depois de restaurar um backup num banco que usa o usuário `connectcrm_app`, é preciso rodar `database/scripts/criar-usuario-app.sql` de novo.
+O banco de produção tem **duas camadas de backup**, que se completam:
 
-**Onde está:** `database/scripts/`, `database/README.md` (seção "Backup e restauração"), issue #97.
+1. **Restauração do Neon:** o próprio Neon volta o banco a qualquer ponto das últimas **6 horas**. Serve para desfazer um erro recente.
+2. **`pg_dump` diário no GitHub Actions** (`.github/workflows/backup-producao.yml`): todo dia às **06:00 UTC (03:00 de Brasília)**, e também sob demanda (`workflow_dispatch`), o workflow
+   - roda o `pg_dump` na versão 17 e confere que o dump **tem dados** (falha se vier vazio);
+   - **criptografa** o dump com `gpg` (AES-256), com a senha do secret `BACKUP_PASSPHRASE`, porque o repositório é público;
+   - **testa a descriptografia** do arquivo e guarda só o `.gpg` como artefato por **14 dias**.
+
+   A **primeira execução foi em 03/12/2026**, manual (`workflow_dispatch`), e terminou com sucesso.
+
+**Como restaurar:** baixar o artefato → `gpg --decrypt` → `pg_restore`, de preferência primeiro num banco descartável (passo a passo em `database/README.md`, seção "Backup de produção"). Depois de restaurar num banco que usa o usuário `connectcrm_app`, é preciso rodar `database/scripts/criar-usuario-app.sql` de novo.
+
+**Onde está:** `database/scripts/`, `.github/workflows/backup-producao.yml`, `database/README.md` (seções "Backup e restauração" e "Backup de produção"), issue #97 e PR #110.
 
 ## 1.7 Segurança do banco
 
@@ -333,8 +343,6 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Item | Situação | Motivo |
 |---|---|---|
 | Multi-tenant | **Não existe** | o sistema é single-tenant por decisão; a seção 1.2 descreve como seria |
-| Backup automático de produção (`pg_dump` agendado) | **Planejado** | issue [#97](https://github.com/connect-crm-lr/connect-crm/issues/97), aberta |
-| Documentação da restauração do Neon | **Planejado** | issue [#97](https://github.com/connect-crm-lr/connect-crm/issues/97); o recurso do Neon já existe (janela de 6 h no plano grátis, conforme a [documentação oficial](https://neon.com/faqs/free-plan-limits-and-quotas)), falta documentar a restauração no repositório |
 | Docker Compose do sistema completo | **Planejado** | issue [#95](https://github.com/connect-crm-lr/connect-crm/issues/95), aberta; hoje só existe o compose do banco |
 | Documentação do domínio próprio no repositório | **Planejado** | PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109), aberto; o domínio em si já está implementado, em produção desde 02/12/2026 |
 | Front-end na Vercel | **Não existe** | a issue previa a Vercel, mas o front foi para o Render (Static Site) |
@@ -360,5 +368,5 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Observabilidade | `RequestIdFilter.java`, `application.yaml` | PR #102 |
 | CI | `.github/workflows/ci.yml` | PR #13 |
 | Deploy | `backend/Dockerfile`, `render.yaml`, `docs/deploy.md` | PR #63, issues #43 e #50, PR #109 |
-| Backup de produção | — | issue #97 |
+| Backup de produção | `.github/workflows/backup-producao.yml`, `database/README.md` (seção "Backup de produção") | issue #97, PR #110 |
 | Docker Compose completo | — | issue #95 |
