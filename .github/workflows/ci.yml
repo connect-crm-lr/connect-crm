@@ -1,6 +1,6 @@
-# CI do Connect CRM: roda build e testes em todo PR e push para develop/main
-# e para as branches de release (release/v1.0.0...), para que nada quebrado
-# entre sem ninguem perceber. As correcoes da homologacao vao por PR para a release.
+# CI do Connect CRM: build e testes em todo PR e push para develop, main e release/**,
+# para que nada quebrado entre sem ninguém perceber.
+# As correções da homologação vão por PR para a branch de release.
 name: CI
 
 on:
@@ -9,7 +9,7 @@ on:
   push:
     branches: [develop, main, 'release/**']
 
-# Um push novo no mesmo PR/branch cancela a execucao anterior que ainda estiver rodando.
+# Um push novo no mesmo PR ou branch cancela a execução anterior que ainda estiver rodando.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -19,7 +19,7 @@ permissions:
   pull-requests: read # o paths-filter le a lista de arquivos alterados do PR
 
 jobs:
-  # Descobre quais pastas mudaram, para cada job rodar so quando precisar.
+  # Descobre quais pastas mudaram, para cada job rodar só quando precisar.
   mudancas:
     name: Detectar mudancas
     runs-on: ubuntu-latest
@@ -43,8 +43,7 @@ jobs:
               - 'frontend/**'
               - '.github/workflows/ci.yml'
 
-      # O job do front so entra depois do merge do PR do front-end:
-      # enquanto nao existir frontend/package.json, ele fica desligado.
+      # Sem frontend/package.json, o job do front-end fica desligado.
       - name: Verificar se o front-end ja existe
         id: front
         run: |
@@ -62,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Banco descartavel so para os testes. Os valores precisam bater com o database/.env abaixo.
+    # Banco descartável, só para os testes. Os valores precisam bater com o database/.env abaixo.
     services:
       postgres:
         image: postgres:17
@@ -91,8 +90,8 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      # O application.yaml le as credenciais de ../database/.env (mesmo arquivo do Docker).
-      # Valores fixos de teste: nao e senha real, o banco e descartado no fim do job.
+      # O application.yaml lê as credenciais de ../database/.env (mesmo arquivo do Docker).
+      # Valores fixos de teste: não é senha real, o banco é descartado no fim do job.
       - name: Criar database/.env de teste
         run: |
           cat > database/.env <<'EOF'
@@ -104,7 +103,7 @@ jobs:
           EOF
 
       # A JVM do runner roda em UTC; o sistema e o banco usam America/Sao_Paulo (AGENTS 4).
-      # Sem isso, as datas das consultas por periodo saem deslocadas em 3 horas.
+      # Sem isso, as datas das consultas por período saem deslocadas em 3 horas.
       - name: Rodar testes (./mvnw test)
         working-directory: backend
         env:
@@ -122,7 +121,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Garante que o Dockerfile do back-end continua construindo (deploy, issue #43).
+  # Garante que o Dockerfile do back-end continua construindo (deploy).
   # Só monta a imagem; nada é publicado.
   docker-backend:
     name: Back-end (imagem Docker)

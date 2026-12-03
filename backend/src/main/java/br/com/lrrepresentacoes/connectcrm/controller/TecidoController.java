@@ -28,7 +28,6 @@ public class TecidoController {
         this.tecidoService = tecidoService;
     }
 
-    // GET /tecidos?busca=linho&inativos=true
     @GetMapping
     public List<TecidoResponse> listar(@RequestParam(required = false) String busca,
                                        @RequestParam(name = "inativos", defaultValue = "false") boolean incluirInativos) {

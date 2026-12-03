@@ -35,7 +35,6 @@ public class NegociacaoService {
         this.usuarioLogadoService = usuarioLogadoService;
     }
 
-    /** Lista as negociações de todas as etapas para o kanban, com filtro opcional por cliente (#71). */
     @Transactional(readOnly = true)
     public List<NegociacaoResponse> listar(Long idCliente) {
         // Padrão Iterator: stream() percorre a lista convertendo cada negociação.

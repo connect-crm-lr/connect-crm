@@ -105,16 +105,13 @@ public class EstoqueService {
         return EntradaEstoqueResponse.de(entrada);
     }
 
-    /**
-     * Cor com a primeira letra maiúscula e o resto minúsculo ("preto" e "PRETO" viram "Preto"),
-     * para a mesma cor não gerar duas linhas de estoque por diferença de maiúsculas.
-     */
+    // "preto" e "PRETO" viram "Preto": a mesma cor não gera duas linhas de estoque.
     static String normalizarCor(String cor) {
         String texto = cor.trim();
         return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1).toLowerCase(Locale.ROOT);
     }
 
-    /** Código em maiúsculas; vazio ou só espaços vira null (o código é opcional). */
+    // O código é opcional: vazio ou só espaços vira null.
     static String normalizarCodigo(String codigo) {
         if (codigo == null || codigo.isBlank()) {
             return null;

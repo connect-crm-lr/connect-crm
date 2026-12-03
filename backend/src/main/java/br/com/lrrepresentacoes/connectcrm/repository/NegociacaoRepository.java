@@ -9,10 +9,7 @@ import java.util.List;
 
 public interface NegociacaoRepository extends JpaRepository<Negociacao, Long> {
 
-    /**
-     * Listagem do kanban (#71): todas as etapas, com filtro opcional por cliente (null = todos).
-     * Mais recentemente movidas primeiro. O cliente vem na mesma consulta, porque o card mostra o nome.
-     */
+    // Kanban: mais recentemente movidas primeiro. O cliente vem na mesma consulta, porque o card mostra o nome.
     @Query("""
             SELECT n FROM Negociacao n
             JOIN FETCH n.cliente c
@@ -21,10 +18,8 @@ public interface NegociacaoRepository extends JpaRepository<Negociacao, Long> {
             """)
     List<Negociacao> listar(@Param("idCliente") Long idCliente);
 
-    /**
-     * Dashboard, "Negociações por etapa": cada linha é [EstagioNegociacao, quantidade].
-     * Etapa sem negociação não aparece aqui; o service completa com zero.
-     */
+    // Dashboard: cada linha é [EstagioNegociacao, quantidade]. Etapa sem negociação não aparece;
+    // o service completa com zero.
     @Query("SELECT n.estagio, COUNT(n) FROM Negociacao n GROUP BY n.estagio")
     List<Object[]> contarPorEstagio();
 }
