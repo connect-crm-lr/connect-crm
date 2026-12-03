@@ -4,6 +4,8 @@
 
 Sistema web de CRM para a **LR Representações**, um revendedor autônomo de tecidos que atende lojas, ateliês e confecções pelo WhatsApp. O sistema organiza clientes, tags de interesse, interações, follow-ups, o funil de negociações, o catálogo de tecidos, o estoque em metros e os pedidos.
 
+O sistema está em produção em [https://connectcrmlr.com.br](https://connectcrmlr.com.br).
+
 Projeto acadêmico do curso de Análise e Desenvolvimento de Sistemas (ADS) da Faculdade SESI SENAI FATESG.
 
 ## Equipe
