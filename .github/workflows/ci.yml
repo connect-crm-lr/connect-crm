@@ -173,10 +173,10 @@ jobs:
       - name: Build (npm run build)
         run: npm run build
 
-  # Teste de sistema (ponta a ponta, issue #99): sobe banco, API e front com o docker-compose.yml da raiz,
-  # num ambiente descartavel do runner, e roda o Playwright da pasta e2e/ contra o front.
-  # Nada de segredo real: a senha do banco e a chave do JWT sao geradas no proprio job e o runner e descartado.
-  # O banco nasce so com as migrations V1 a V3 (sem os dados de demonstracao): o teste cria os proprios dados.
+  # Teste de sistema (ponta a ponta): sobe banco, API e front com o docker-compose.yml da raiz,
+  # num ambiente descartável do runner, e roda o Playwright da pasta e2e/ contra o front.
+  # Sem segredo real: a senha do banco e a chave do JWT são geradas no próprio job.
+  # O banco nasce só com as migrations V1 a V3 (sem dados de demonstração): o teste cria os próprios dados.
   sistema:
     name: Sistema (E2E)
     needs: mudancas
@@ -189,9 +189,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Arquivo de variaveis do Compose fora do repositorio (no diretorio temporario do runner).
+      # O arquivo de variáveis do Compose fica fora do repositório (diretório temporário do runner).
       # ::add-mask:: esconde os valores nos logs do GitHub.
-      - name: Gerar as variaveis do ambiente descartavel
+      - name: Gerar as variáveis do ambiente descartável
         run: |
           senha_banco="$(openssl rand -hex 16)"
           chave_jwt="$(openssl rand -hex 32)"
@@ -207,17 +207,17 @@ jobs:
           } > "$RUNNER_TEMP/compose.env"
           echo "COMPOSE_ENV=$RUNNER_TEMP/compose.env" >> "$GITHUB_ENV"
 
-      # --wait espera os 3 servicos (db, api e web) ficarem "healthy" antes de seguir.
+      # O --wait espera os 3 serviços (db, api e web) ficarem "healthy" antes de rodar o teste.
       - name: Subir o sistema com o Docker Compose
         run: docker compose --env-file "$COMPOSE_ENV" up -d --build --wait --wait-timeout 300
 
-      # Usuario inicial da migration V2: a senha de desenvolvimento esta no comentario do arquivo.
-      # Ela e lida aqui, em tempo de execucao, e nunca escrita neste YAML.
-      - name: Ler a senha do usuario de desenvolvimento (migration V2)
+      # A senha de desenvolvimento do usuário inicial está no comentário da migration V2.
+      # É lida aqui, em tempo de execução, para nunca ficar escrita neste YAML.
+      - name: Ler a senha do usuário de desenvolvimento (migration V2)
         run: |
           senha="$(grep -o 'Senha inicial "[^"]*"' backend/src/main/resources/db/migration/V2__seed_inicial.sql | sed -E 's/Senha inicial "(.*)"/\1/')"
           if [ -z "$senha" ]; then
-            echo "Senha de desenvolvimento nao encontrada no comentario da V2__seed_inicial.sql."
+            echo "Senha de desenvolvimento não encontrada no comentário da V2__seed_inicial.sql."
             exit 1
           fi
           echo "::add-mask::$senha"
@@ -230,7 +230,7 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 
-      - name: Instalar dependencias do e2e (npm ci)
+      - name: Instalar dependências do e2e (npm ci)
         working-directory: e2e
         run: npm ci
 
@@ -242,7 +242,7 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
-      - name: Guardar o relatorio do Playwright (se falhar)
+      - name: Guardar o relatório do Playwright (se falhar)
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -266,7 +266,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Sempre derruba o ambiente, passando ou falhando (containers, rede, volume do banco e imagens locais).
+      # Derruba o ambiente passando ou falhando: contêineres, rede, volume do banco e imagens locais.
       - name: Derrubar o Docker Compose
         if: always()
         run: docker compose --env-file "$COMPOSE_ENV" down -v --rmi local || true
