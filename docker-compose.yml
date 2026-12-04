@@ -1,0 +1,93 @@
+# Sistema completo do Connect CRM com um comando: banco, API e front-end.
+#
+#   cp .env.example .env        (e troque a senha do banco e o JWT_SECRET)
+#   docker compose up -d --build
+#   docker compose ps           (os 3 serviços ficam "healthy")
+#   docker compose down         (para; acrescente -v para apagar também os dados)
+#
+# Front: http://localhost:8088  |  API: http://localhost:8180  (as portas se trocam no .env).
+# O compose de database/ continua valendo para quem usa só o banco. Passo a passo: docs/docker-compose.md.
+
+# Nome do projeto: separa estes contêineres, a rede e o volume dos outros que existirem no computador.
+name: connectcrm-compose
+
+services:
+  # ---------- Banco de dados ----------
+  # Sem "ports": o banco só é alcançado pela rede interna do Compose (a API o chama por "db").
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-connect_crm}
+      POSTGRES_USER: ${POSTGRES_USER:-connectcrm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      # $$ evita que o Compose troque a variável antes da hora: quem expande é o shell do contêiner.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ---------- API (Spring Boot) ----------
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-connect_crm}
+      POSTGRES_USER: ${POSTGRES_USER:-connectcrm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env (mínimo de 32 caracteres)}
+      # Endereço do front no navegador, sem barra no final.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-8088}}
+    ports:
+      - "${API_PORT:-8180}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # A imagem da API não traz curl nem wget: o bash faz a requisição pelo /dev/tcp.
+      # Precisa ser "bash" de verdade: o /bin/sh da imagem (dash) não entende /dev/tcp.
+      # O /actuator/health confere também a conexão com o banco (200 = UP).
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # ---------- Front-end (React servido pelo Nginx) ----------
+  web:
+    build:
+      context: ./frontend
+      args:
+        # Gravado no código na hora do build: é o endereço da API visto pelo NAVEGADOR.
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-8180}}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+volumes:
+  db_data:

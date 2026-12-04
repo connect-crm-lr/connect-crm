@@ -1,0 +1,9 @@
+# Fica fora do contexto do docker build: dependências e builds locais, variáveis e arquivos da IDE.
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.idea/
+.vscode/
