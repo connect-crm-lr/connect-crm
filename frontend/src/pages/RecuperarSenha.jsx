@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import LogoConnect from '../components/LogoConnect';
 
-// Mensagem padrão (AGENTS 6.7): a mesma para qualquer e-mail informado, cadastrado ou não,
-// para a tela não revelar quais e-mails existem.
-const MENSAGEM_PADRAO = 'Se o e-mail estiver cadastrado, enviaremos o link';
+// Aviso honesto (avaliação heurística, R1): nesta versão não existe envio de e-mail, então a tela não pode
+// prometer um link. É a mesma resposta para qualquer e-mail informado, cadastrado ou não, e não revela quais existem.
+const MENSAGEM_PADRAO = 'Nesta versão do sistema não há envio de e-mail. Para redefinir a senha, fale com o responsável pelo sistema.';
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Plano B do RF-002 (decisão de 03/11): só a tela e a mensagem padrão. Não há envio real de e-mail
+// Plano B do RF-002 (decisão de 03/11): só a tela e o aviso. Não há envio real de e-mail
 // nem chamada à API; o envio do link e a criação de senha nova ficam para versões futuras.
 export default function RecuperarSenha() {
   const [email, setEmail] = useState('');
@@ -89,7 +89,8 @@ const styles = {
   input: { height: '46px', padding: '0 1rem', border: '1px solid var(--borda)', borderRadius: 'var(--raio-botao)', fontSize: '1rem', backgroundColor: 'var(--campo)', color: 'var(--texto)' },
   inputErro: { border: '1px solid var(--vinho)' },
   erroCampo: { color: 'var(--vinho)', fontSize: '0.8125rem' },
-  aviso: { backgroundColor: 'var(--musgo-fundo)', borderLeft: '3px solid var(--musgo)', color: 'var(--musgo)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', margin: 0 },
+  // Aviso (não é sucesso): ocre, com o texto na cor normal
+  aviso: { backgroundColor: 'var(--ocre-fundo)', borderLeft: '3px solid var(--ocre)', color: 'var(--texto)', padding: '0.625rem 0.875rem', fontSize: '0.9375rem', margin: 0 },
   submitButton: { backgroundColor: 'var(--vinho)', color: 'var(--linho)', minHeight: '46px', padding: '0.75rem', borderRadius: 'var(--raio-botao)', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' },
   voltar: { marginTop: '1.25rem', textAlign: 'center' },
   link: { color: 'var(--indigo-2)', fontSize: '0.9375rem', textDecoration: 'underline', textUnderlineOffset: '3px' },
