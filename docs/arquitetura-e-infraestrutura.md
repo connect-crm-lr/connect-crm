@@ -240,8 +240,8 @@ Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHo
 | Integração | O que faz | Situação |
 |---|---|---|
 | **WhatsApp por link (`wa.me`)** | o botão "Enviar WhatsApp" abre `https://wa.me/<telefone>?text=<mensagem>` no navegador; a mensagem é montada no front. **Não há chamada a API do WhatsApp** | **Implementado** (`frontend/src/pages/Clientes.jsx`, `frontend/src/components/FichaCliente.jsx`) |
-| **cron-job.org** | serviço externo gratuito que chama `GET https://api.connectcrmlr.com.br/actuator/health/liveness` a cada 10 minutos, 24 horas por dia (`*/10 * * * *`), para a API não dormir. O liveness não consulta o banco, então o Neon continua dormindo | **Implementado** como configuração externa, em produção; a documentação no repositório entra pelo PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto) |
-| **GitHub Actions** | CI em todo PR | **Implementado** (`.github/workflows/ci.yml`, PR [#13](https://github.com/connect-crm-lr/connect-crm/pull/13)) |
+| **cron-job.org** | serviço externo gratuito que chama `GET https://api.connectcrmlr.com.br/actuator/health/liveness` a cada 10 minutos, 24 horas por dia (`*/10 * * * *`), para a API não dormir. O liveness não consulta o banco, então o Neon continua dormindo | **Implementado** como configuração externa, em produção; documentado em `docs/deploy.md` (PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109)) |
+| **GitHub Actions** | CI em todo PR. O *ruleset* `protecao-main-develop` (branches `main` e `develop`) exige PR com 1 aprovação e os **3 checks do CI** (`Back-end (build e testes)`, `Back-end (imagem Docker)` e `Front-end (lint e build)`), permite **só merge commit** e bloqueia *force push* e exclusão | **Implementado** (`.github/workflows/ci.yml`, PR [#13](https://github.com/connect-crm-lr/connect-crm/pull/13)) |
 | API oficial do WhatsApp, e-mail de recuperação de senha | — | **Não existe** (fora do MVP, `AGENTS.md` seção 9) |
 
 ## 2.6 Protocolos
@@ -255,7 +255,7 @@ Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHo
 | API → banco | **JDBC** sobre o protocolo do PostgreSQL, com **TLS** (`sslmode=require`) | pool HikariCP |
 | Monitoramento externo | **HTTPS** `GET` | cron-job.org chamando o liveness |
 
-**Domínio próprio — Implementado** (em produção desde 02/12/2026): o front fica em `connectcrmlr.com.br` (e `www`) e a API em `api.connectcrmlr.com.br`; os endereços `.onrender.com` continuam respondendo. A documentação do domínio e do DNS entra no repositório pelo PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109) (aberto).
+**Domínio próprio — Implementado** (em produção desde 02/12/2026): o front fica em `connectcrmlr.com.br` (e `www`) e a API em `api.connectcrmlr.com.br`; os endereços `.onrender.com` continuam respondendo. A documentação do domínio e do DNS está em `docs/deploy.md` (PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109)).
 
 ## 2.7 Implantação
 
@@ -297,6 +297,7 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Banco | Neon, criado pelo painel; esquema criado pelo Flyway na subida | `docs/deploy.md` |
 | Usuário da aplicação | script SQL rodado uma vez, depois do primeiro deploy (**deploy em 2 etapas**) | `database/scripts/criar-usuario-app.sql`, `docs/deploy.md` (seção 5) |
 | Banco local | `docker compose` do `database/` | `database/docker-compose.yml` |
+| Sistema completo local | `docker compose up -d --build` na raiz (banco, API e front, projeto `connectcrm-compose`) | `docker-compose.yml`, `docs/docker-compose.md` |
 
 ## 2.9 Orquestração
 
@@ -305,7 +306,8 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | **Render** orquestra os dois serviços pelo Blueprint: constrói a imagem, sobe o container e confere o *health check* | **Implementado** (`render.yaml`) |
 | **GitHub Actions** orquestra a verificação do código: detecta as pastas alteradas e roda back-end, imagem Docker e front-end | **Implementado** (`.github/workflows/ci.yml`) |
 | **Docker Compose do banco** (`database/docker-compose.yml`, só o PostgreSQL) | **Implementado** |
-| **Docker Compose do sistema completo** (`db`, `api` e `web`, com `healthcheck` e `depends_on: service_healthy`) | **Planejado** ([#95](https://github.com/connect-crm-lr/connect-crm/issues/95), aberta) |
+| **Docker Compose do sistema completo** (`docker-compose.yml` na raiz: `db`, `api` e `web`, com `healthcheck` e `depends_on: service_healthy`; só `api` (8180) e `web` (8088) publicam portas, o banco não) | **Implementado** (issue [#95](https://github.com/connect-crm-lr/connect-crm/issues/95), PR [#114](https://github.com/connect-crm-lr/connect-crm/pull/114)) |
+| **Teste de sistema ponta a ponta** (`e2e/`, Playwright): simula o revendedor no navegador, passando por front, API e banco (casos CT-SIS-01 e CT-SIS-02 do plano de testes). **Grava dados**: roda só em ambiente descartável e **não** faz parte do CI | **Implementado** (PR [#116](https://github.com/connect-crm-lr/connect-crm/pull/116)) |
 | Kubernetes, Swarm ou outro orquestrador | **Não existe** |
 
 ## 2.10 Observabilidade
@@ -343,8 +345,6 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Item | Situação | Motivo |
 |---|---|---|
 | Multi-tenant | **Não existe** | o sistema é single-tenant por decisão; a seção 1.2 descreve como seria |
-| Docker Compose do sistema completo | **Planejado** | issue [#95](https://github.com/connect-crm-lr/connect-crm/issues/95), aberta; hoje só existe o compose do banco |
-| Documentação do domínio próprio no repositório | **Planejado** | PR [#109](https://github.com/connect-crm-lr/connect-crm/pull/109), aberto; o domínio em si já está implementado, em produção desde 02/12/2026 |
 | Front-end na Vercel | **Não existe** | a issue previa a Vercel, mas o front foi para o Render (Static Site) |
 | Orquestrador de containers (Kubernetes e similares) | **Não existe** | a hospedagem é o Render, que não exige |
 | Servidor de métricas, alertas e rastreamento | **Não existe** | só o Actuator expõe as métricas; ninguém as coleta |
@@ -369,4 +369,5 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | CI | `.github/workflows/ci.yml` | PR #13 |
 | Deploy | `backend/Dockerfile`, `render.yaml`, `docs/deploy.md` | PR #63, issues #43 e #50, PR #109 |
 | Backup de produção | `.github/workflows/backup-producao.yml`, `database/README.md` (seção "Backup de produção") | issue #97, PR #110 |
-| Docker Compose completo | — | issue #95 |
+| Docker Compose completo | `docker-compose.yml`, `docs/docker-compose.md`, `frontend/Dockerfile`, `frontend/nginx.conf` | issue #95, PR #114 |
+| Teste de sistema ponta a ponta | `e2e/`, `docs/plano-de-testes.md` (seção 6.11) | PR #116 |
