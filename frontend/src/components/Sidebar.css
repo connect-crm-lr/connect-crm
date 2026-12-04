@@ -87,7 +87,8 @@
   font-size: 13px;
   color: var(--indigo-claro);
 }
-.lateral-sair {
+.lateral-sair,
+.lateral-recolher {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -99,14 +100,62 @@
   font-size: 15px;
   cursor: pointer;
 }
-.lateral-sair:hover {
+.lateral-sair:hover,
+.lateral-recolher:hover {
   color: var(--linho);
 }
 
 .lateral-item:focus-visible,
-.lateral-sair:focus-visible {
+.lateral-sair:focus-visible,
+.lateral-recolher:focus-visible {
   outline: 2px solid var(--indigo-claro);
   outline-offset: 2px;
+}
+
+/* Recolher o menu só existe no computador (a partir de 1024 px); no tablet o menu já é só de ícones */
+@media (max-width: 1023px) {
+  .lateral-recolher {
+    display: none;
+  }
+}
+
+/* Computador (1024 px ou mais) com o menu recolhido: só os ícones, igual ao tablet (72 px). O nome de cada item fica
+   no aria-label e no title. A escolha é guardada no localStorage pelo Sidebar.jsx. */
+@media (min-width: 1024px) {
+  .lateral--recolhida {
+    width: 72px;
+    padding: 16px 0 12px;
+  }
+  .lateral--recolhida .lateral-marca {
+    justify-content: center;
+    padding: 0 0 14px;
+  }
+  .lateral--recolhida .lateral-marca span {
+    display: none;
+  }
+  .lateral--recolhida .lateral-ourela {
+    margin: 0 16px 14px;
+  }
+  .lateral--recolhida .lateral-item {
+    justify-content: center;
+    min-height: 48px;
+    padding: 0;
+  }
+  .lateral--recolhida .lateral-rotulo,
+  .lateral--recolhida .lateral-sair-rotulo,
+  .lateral--recolhida .lateral-recolher-rotulo,
+  .lateral--recolhida .lateral-empresa {
+    display: none;
+  }
+  .lateral--recolhida .lateral-rodape {
+    padding: 12px 0 0;
+  }
+  .lateral--recolhida .lateral-sair,
+  .lateral--recolhida .lateral-recolher {
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+  }
 }
 
 /* Fundo escuro da gaveta: só existe no celular */
