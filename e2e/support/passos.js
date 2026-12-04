@@ -64,7 +64,16 @@ export async function registrarEntrada(pagina, { tecido, cor, codigo, metragem }
   await campo(pagina, 'Código').fill(codigo);
   await campo(pagina, 'Metragem (m)').fill(metragem);
   await pagina.getByRole('button', { name: 'Registrar', exact: true }).click();
-  await expect(pagina.getByRole('status')).toBeVisible();
+
+  // Cor que ainda não existe para o tecido: o sistema pede confirmação antes de gravar. A caixa só aparece
+  // depois que o Estoque carrega as linhas, então o teste espera por ela ou pelo aviso de sucesso.
+  const confirmacao = pagina.getByRole('alertdialog');
+  const aviso = pagina.getByRole('status');
+  await expect(confirmacao.or(aviso)).toBeVisible();
+  if (await confirmacao.isVisible()) {
+    await confirmacao.getByRole('button', { name: 'Criar cor nova' }).click();
+  }
+  await expect(aviso).toBeVisible();
 }
 
 // Linha da tabela do Estoque do tecido do teste (cada tecido do teste tem uma linha só).

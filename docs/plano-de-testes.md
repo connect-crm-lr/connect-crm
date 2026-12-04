@@ -246,8 +246,8 @@ Rodam no navegador com o Playwright (pasta `e2e/`; passo a passo no [README do e
 
 | ID | Tipo | Status | Passos | Entrada | Resultado esperado |
 |---|---|---|---|---|---|
-| CT-SIS-01 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-01`: entrar pela landing → login → cadastrar cliente → cadastrar tecido → registrar entrada de 40 m → criar pedido de 12,5 m → conferir o estoque → ver o pedido no Histórico → cancelar pela ficha → conferir o estoque → registrar uma interação pela ficha | tecido a R$ 10,00/m; cor `azul`, código `77` | estoque em 40 m, depois 27,5 m, depois 40 m de volta; pedido de R$ 125,00 "Em aberto" no Histórico e depois "Cancelado"; cor gravada como "Azul"; interação listada na ficha |
-| CT-SIS-02 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-02`: pedir 50 m de um tecido com 10 m | estoque de 10 m | mensagem "Estoque insuficiente"; saldo continua 10 m; nenhum pedido gravado para o cliente (regra 6.1: tudo ou nada) |
+| CT-SIS-01 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-01`: entrar pela landing → login → cadastrar cliente → cadastrar tecido → registrar entrada de 40 m (confirmando "Criar cor nova?") → criar pedido de 12,5 m → conferir o estoque → ver o pedido no Histórico → cancelar pela ficha → conferir o estoque → registrar uma interação pela ficha | tecido a R$ 10,00/m; cor `azul`, código `77` | estoque em 40 m, depois 27,5 m, depois 40 m de volta; pedido de R$ 125,00 "Em aberto" no Histórico e depois "Cancelado"; cor gravada como "Azul"; interação listada na ficha |
+| CT-SIS-02 | S | **existente** | `e2e/tests/sistema.spec.js`, teste `CT-SIS-02`: registrar entrada de 10 m (confirmando "Criar cor nova?") e pedir 50 m desse tecido | estoque de 10 m | mensagem "Estoque insuficiente"; saldo continua 10 m; nenhum pedido gravado para o cliente (regra 6.1: tudo ou nada) |
 
 ---
 
