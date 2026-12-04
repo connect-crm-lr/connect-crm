@@ -29,7 +29,6 @@ public class ClienteController {
         this.clienteService = clienteService;
     }
 
-    // GET /clientes?busca=bella&tag=3&inativos=true
     @GetMapping
     public List<ClienteResponse> listar(@RequestParam(required = false) String busca,
                                         @RequestParam(name = "tag", required = false) Long idTag,

@@ -49,7 +49,6 @@ export default function Login() {
 
       <main className="login-lado">
         <div className="login-caixa">
-        {/* Marca */}
         <header className="login-marca">
           <LogoConnect tamanho={78} animar />
           <span className="login-marca-nome">Connect <em>CRM</em></span>
@@ -116,7 +115,6 @@ export default function Login() {
         </form>
         </section>
 
-        {/* Rodapé */}
         <p className="login-rodape">© {new Date().getFullYear()} Connect CRM · LR Representações</p>
         </div>
       </main>

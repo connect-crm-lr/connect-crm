@@ -22,7 +22,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Segurança da API com JWT (decisão da equipe em 03/11):
+ * Segurança da API com JWT:
  * - /auth/** é liberado (é onde se faz o login);
  * - GET /actuator/health e GET /actuator/health/liveness são liberados (health check);
  * - todo o resto exige o cabeçalho "Authorization: Bearer <token>";

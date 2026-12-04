@@ -50,7 +50,7 @@ export default function Catalogo() {
     }
   }, [searchTerm, mostrarInativos]);
 
-  // A busca por nome ou composição (RF08) é feita pela API; espera o usuário parar de digitar.
+  // A busca por nome ou composição (RF-015) é feita pela API; espera o usuário parar de digitar.
   useEffect(() => {
     const espera = setTimeout(carregar, 300);
     return () => clearTimeout(espera);
@@ -77,7 +77,6 @@ export default function Catalogo() {
   return (
     <div style={styles.container}>
       {dialogo}
-      {/* Cabeçalho */}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Catálogo de Tecidos</h1>
@@ -89,7 +88,6 @@ export default function Catalogo() {
         </button>
       </div>
 
-      {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
         <div className="filtro-busca" style={styles.searchBox}>
           <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
@@ -109,7 +107,6 @@ export default function Catalogo() {
 
       {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
 
-      {/* Grade de Produtos */}
       <div className="catalogo-grade" style={styles.grid}>
         {catalogoData.map((item, indice) => (
           <div key={item.id} style={{ ...styles.card, opacity: item.ativo ? 1 : 0.7 }}>
@@ -146,7 +143,6 @@ export default function Catalogo() {
         <p style={styles.emptyState}>Nenhum tecido encontrado.</p>
       )}
 
-      {/* Modal de Novo Tecido / Editar Tecido */}
       {modal && (
         <ModalTecido
           tecido={modal.id ? modal : null}

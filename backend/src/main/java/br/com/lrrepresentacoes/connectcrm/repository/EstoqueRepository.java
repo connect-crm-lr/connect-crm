@@ -41,14 +41,10 @@ public interface EstoqueRepository extends JpaRepository<Estoque, Long> {
             """)
     List<Estoque> listarAbaixoDe(@Param("limite") BigDecimal limite);
 
-    /**
-     * Cria a linha tecido + cor com metragem 0 se ela ainda não existir (regra 6.1, passo 2).
-     * O ON CONFLICT resolve a corrida de duas primeiras entradas da mesma cor ao mesmo tempo:
-     * a segunda espera a primeira terminar e não insere nada, em vez de falhar na
-     * uk_estoque_tecido_cor. Capturar a exceção não serviria: no PostgreSQL, depois de um erro
-     * a transação inteira fica abortada. metragem e atualizado_em usam os DEFAULT da V1.
-     * Se a linha já existe, o código não é gravado aqui: o service confere e preenche/recusa.
-     */
+    // Cria a linha tecido + cor com metragem 0, se ainda não existir (regra 6.1, passo 2).
+    // ON CONFLICT: na corrida de duas primeiras entradas da mesma cor, a segunda não insere nada.
+    // Capturar a exceção não serviria: no PostgreSQL, depois de um erro a transação inteira aborta.
+    // Se a linha já existe, o código não é gravado aqui: o service confere e preenche ou recusa.
     @Modifying
     @Query(value = """
             INSERT INTO estoque (id_tecido, codigo, cor)
@@ -58,12 +54,8 @@ public interface EstoqueRepository extends JpaRepository<Estoque, Long> {
     int criarSeNaoExistir(@Param("idTecido") Long idTecido, @Param("codigo") String codigo,
                          @Param("cor") String cor);
 
-    /**
-     * Busca a linha do tecido + cor travando-a até o fim da transação (SELECT ... FOR UPDATE).
-     * Assim duas entradas ao mesmo tempo na mesma linha não perdem a soma uma da outra.
-     * A cor é comparada exatamente como foi gravada, igual à uk_estoque_tecido_cor; o service
-     * normaliza a cor antes ("preto" e "Preto" caem na mesma linha).
-     */
+    // Trava a linha até o fim da transação (SELECT ... FOR UPDATE): duas entradas simultâneas
+    // não perdem a soma uma da outra. A cor é comparada exata; o service a normaliza antes.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT e FROM Estoque e
@@ -72,13 +64,9 @@ public interface EstoqueRepository extends JpaRepository<Estoque, Long> {
     Optional<Estoque> buscarParaAtualizar(@Param("idTecido") Long idTecido,
                                           @Param("cor") String cor);
 
-    /**
-     * Busca as linhas de estoque de um pedido travando-as até o fim da transação
-     * (SELECT ... FOR UPDATE). O segundo pedido da mesma linha espera o primeiro terminar e
-     * só então lê o saldo, já descontado: dois pedidos não vendem o mesmo metro (regra 6.1).
-     * A ordem por id faz todos os pedidos travarem as linhas na mesma sequência, o que evita
-     * deadlock entre dois pedidos com os mesmos tecidos em ordem diferente.
-     */
+    // Trava as linhas do pedido (SELECT ... FOR UPDATE): o segundo pedido espera e lê o saldo já
+    // descontado, então dois pedidos não vendem o mesmo metro (regra 6.1).
+    // A ordem por id faz todos travarem na mesma sequência e evita deadlock.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Estoque e WHERE e.id IN :ids ORDER BY e.id")
     List<Estoque> buscarPorIdsParaAtualizar(@Param("ids") Collection<Long> ids);

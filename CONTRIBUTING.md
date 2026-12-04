@@ -158,3 +158,50 @@ Uma issue só é fechada quando:
 | `git ...` | qualquer pasta do repositório |
 
 Para subir o ambiente do zero, veja o [README](README.md).
+
+---
+
+## 8. Como comentar o código
+
+O comentário explica o **porquê**: a regra de negócio ou a decisão técnica que o código sozinho não mostra. O que o código já diz não precisa de comentário.
+
+**Fica:**
+
+- regra de negócio e validação, citando o RF, RD ou a regra do `AGENTS.md` quando houver;
+- decisão técnica que não é óbvia (trava no estoque, transação, configuração do Hikari, CORS, JWT, Actuator);
+- os marcadores de padrão de projeto (`// Padrão Factory Method: ...`), exigidos pelo `AGENTS.md` (seção 8.1);
+- aviso de segurança ou de comportamento inesperado.
+
+**Sai:**
+
+- comentário que só repete o código;
+- código comentado (o histórico fica no Git);
+- histórico e datas ("Etapa 6", "antes era assim", "corrigido em ...", número de issue);
+- TODO ou FIXME já resolvido;
+- qualquer menção a ferramenta de geração de código.
+
+**Estilo:** português, frases curtas, o porquê em 1 ou 2 linhas. Javadoc só em método público de service com regra de negócio relevante; no resto, `//`.
+
+### Exemplos de comentário que fica
+
+```java
+// Trava as linhas do pedido (SELECT ... FOR UPDATE): o segundo pedido espera e lê o saldo já
+// descontado, então dois pedidos não vendem o mesmo metro (regra 6.1).
+```
+
+```yaml
+# Sem conexões ociosas guardadas (minimum-idle 0), o Neon consegue dormir com a API ligada.
+minimum-idle: 0
+```
+
+### Exemplos de comentário que sai
+
+```java
+// salva o cliente
+clienteRepository.save(cliente);
+```
+
+```jsx
+{/* Cabeçalho */}
+<div style={styles.header}>
+```

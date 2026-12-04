@@ -189,7 +189,7 @@ export default function Clientes() {
         {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
         {sucesso && <div role="status" style={styles.alertOk}>{sucesso}</div>}
 
-        {/* Lista em tabela: a linha inteira abre a ficha, como antes com o card inteiro */}
+        {/* Lista em tabela: a linha inteira abre a ficha */}
         <div className="cartoes-moldura" style={styles.tabelaCard}>
           <div style={styles.tabelaScroll}>
             <table className="tabela-cartoes tabela-clientes" style={styles.tabela}>

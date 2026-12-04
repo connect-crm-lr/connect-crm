@@ -13,12 +13,8 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, Long> {
     // Aba Follow-ups da ficha: pela data prevista, a mais próxima primeiro.
     List<FollowUp> findByClienteIdOrderByDataPrevistaAscIdAsc(Long idCliente);
 
-    /**
-     * "Pendências de hoje" (regra 6.4 / RD-011): não concluídos, com data prevista até hoje
-     * (os atrasados também aparecem) e só de cliente ativo. O follow-up de cliente desativado
-     * continua no banco, mas sai da lista (regra 6.5).
-     * JOIN FETCH traz o cliente na mesma consulta (evita uma consulta extra por linha).
-     */
+    // "Pendências de hoje" (regra 6.4 / RD-011): não concluídos, previstos até hoje (inclui os
+    // atrasados) e só de cliente ativo (regra 6.5). JOIN FETCH evita uma consulta extra por linha.
     @Query("""
             SELECT f FROM FollowUp f JOIN FETCH f.cliente c
             WHERE f.dataConclusao IS NULL

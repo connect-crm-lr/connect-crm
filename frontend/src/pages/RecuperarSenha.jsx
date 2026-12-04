@@ -5,7 +5,7 @@ import LogoConnect from '../components/LogoConnect';
 // e-mail nem promete link; mostra sempre o mesmo aviso e leva de volta ao login.
 const AVISO = 'Nesta versão do sistema não há envio de e-mail. Para redefinir a senha, fale com o responsável pelo sistema.';
 
-// Plano B do RF-002 (decisão de 03/11): só a tela e o aviso, sem chamada à API.
+// RF-002 no MVP (plano B): só a tela e o aviso, sem chamada à API.
 export default function RecuperarSenha() {
   return (
     <div style={styles.container}>

@@ -1,4 +1,4 @@
-# Backup diário do banco de produção (Neon), issue #97.
+# Backup diário do banco de produção (Neon).
 #
 # O repositório é PÚBLICO: os artefatos do Actions podem ser baixados por terceiros.
 # Por isso o dump é CRIPTOGRAFADO antes do upload (gpg, AES256) e só o arquivo .gpg sai do job.

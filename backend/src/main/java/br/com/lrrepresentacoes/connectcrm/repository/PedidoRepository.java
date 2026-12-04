@@ -15,25 +15,16 @@ import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
-    /**
-     * Busca o pedido travando a linha até o fim da transação (SELECT ... FOR UPDATE).
-     * Marcar como pago e cancelar leem o status e depois o trocam: com a trava, dois
-     * cancelamentos ao mesmo tempo não devolvem a metragem ao estoque duas vezes.
-     */
+    // Trava o pedido até o fim da transação (SELECT ... FOR UPDATE). Pagar e cancelar leem e trocam
+    // o status: sem a trava, dois cancelamentos simultâneos devolveriam a metragem duas vezes.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pedido p WHERE p.id = :id")
     Optional<Pedido> buscarParaAtualizar(@Param("id") Long id);
 
-    /**
-     * Listagem de pedidos (#71 e #49), do mais novo para o mais antigo. Filtros opcionais, todos
-     * null = sem filtro: cliente, status e período. O período é sobre data_pedido, com início
-     * inclusivo e fim EXCLUSIVO: o service passa o dia seguinte à data final à meia-noite, para o
-     * último dia entrar inteiro. Pedido CANCELADO aparece na lista com o status (regra 6.2: só fica
-     * fora de vendas do mês, histórico e tarja). Cliente e itens (com estoque e tecido) vêm na mesma
-     * consulta, para montar o PedidoResponse sem uma consulta extra por pedido.
-     * O CAST nas datas é necessário no PostgreSQL: um parâmetro de data null usado só em "IS NULL"
-     * não tem tipo definido ("could not determine data type of parameter"); com o CAST ele tem.
-     */
+    // Filtros opcionais (null = sem filtro). Fim EXCLUSIVO: o service passa a meia-noite do dia seguinte.
+    // Pedido CANCELADO aparece na lista, com o status (regra 6.2). Cliente e itens vêm na mesma consulta.
+    // O CAST é necessário no PostgreSQL: data null usada só em "IS NULL" não tem tipo definido
+    // ("could not determine data type of parameter").
     @Query("""
             SELECT DISTINCT p FROM Pedido p
             JOIN FETCH p.cliente c
@@ -50,10 +41,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
                         @Param("inicio") LocalDateTime inicio,
                         @Param("fimExclusivo") LocalDateTime fimExclusivo);
 
-    /**
-     * Total do período para o histórico de vendas (#49, RF-022): soma só pedidos que NÃO são
-     * CANCELADO (regra 6.2). Sem pedidos, a soma é null (o service troca por zero).
-     */
+    // Histórico de vendas (RF-022): soma só pedidos que NÃO são CANCELADO (regra 6.2).
+    // Sem pedidos, a soma é null (o service troca por zero).
     @Query("""
             SELECT SUM(p.total) FROM Pedido p
             WHERE p.status <> br.com.lrrepresentacoes.connectcrm.model.StatusPedido.CANCELADO
@@ -77,20 +66,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
                              @Param("inicio") LocalDateTime inicio,
                              @Param("fimExclusivo") LocalDateTime fimExclusivo);
 
-    /*
-     * A negociação tem issue própria (funil) e ainda não tem entidade nesta branch; por isso
-     * a consulta abaixo é feita em SQL nativo, direto na tabela da V1, como já acontece
-     * nas contagens do ClienteRepository.
-     */
-
     // Cliente da negociação que originou o pedido (regra 6.1, "Confirmar pedido", passo 2).
     @Query(value = "SELECT id_cliente FROM negociacao WHERE id_negociacao = :idNegociacao", nativeQuery = true)
     Optional<Long> buscarIdClienteDaNegociacao(@Param("idNegociacao") Long idNegociacao);
 
-    /**
-     * Dashboard, "Vendas do mês" (regra 6.2): soma dos totais no período [inicio, fim),
-     * sem os pedidos CANCELADO. COALESCE devolve 0 quando não há venda no período.
-     */
+    // Dashboard, "Vendas do mês" (regra 6.2): soma no período [inicio, fim), sem os CANCELADO.
+    // COALESCE devolve 0 quando não há venda no período.
     @Query("""
             SELECT COALESCE(SUM(p.total), 0) FROM Pedido p
             WHERE p.status <> br.com.lrrepresentacoes.connectcrm.model.StatusPedido.CANCELADO

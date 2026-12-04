@@ -29,7 +29,6 @@ public class NegociacaoController {
         this.negociacaoService = negociacaoService;
     }
 
-    // GET /negociacoes?clienteId=3 (o filtro é opcional)
     @GetMapping
     public List<NegociacaoResponse> listar(@RequestParam(name = "clienteId", required = false) Long idCliente) {
         return negociacaoService.listar(idCliente);
@@ -41,7 +40,6 @@ public class NegociacaoController {
         return negociacaoService.criar(request);
     }
 
-    // PATCH /negociacoes/3/etapa  com  {"estagio": "MOSTRUARIO_ENVIADO"}
     @PatchMapping("/{id}/etapa")
     public NegociacaoResponse moverEtapa(@PathVariable Long id, @RequestBody @Valid MoverEtapaRequest request) {
         return negociacaoService.moverEtapa(id, request);

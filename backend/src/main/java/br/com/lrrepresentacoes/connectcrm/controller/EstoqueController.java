@@ -27,7 +27,6 @@ public class EstoqueController {
         this.estoqueService = estoqueService;
     }
 
-    // GET /estoque?busca=linho  ou  GET /estoque?baixo=true
     @GetMapping
     public List<EstoqueResponse> listar(@RequestParam(required = false) String busca,
                                         @RequestParam(name = "baixo", defaultValue = "false") boolean somenteBaixo) {

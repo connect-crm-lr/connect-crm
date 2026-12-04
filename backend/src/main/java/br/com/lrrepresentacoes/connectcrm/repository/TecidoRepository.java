@@ -15,12 +15,8 @@ public interface TecidoRepository extends JpaRepository<Tecido, Long> {
     // Opção "mostrar inativos": todos, para poder reativar.
     List<Tecido> findAllByOrderByNomeAsc();
 
-    /**
-     * Busca pelo nome ou pela composição, sem diferenciar maiúsculas (RF-015).
-     * O padrão chega pronto do service: em minúsculas, entre '%' e com '\', '%' e '_'
-     * do texto digitado escapados com '\' (ex.: "100%" vira "%100\%%"), para que esses
-     * caracteres sejam procurados literalmente e não funcionem como curingas.
-     */
+    // Busca no nome ou na composição, sem diferenciar maiúsculas (RF-015). O padrão chega do service
+    // em minúsculas, entre '%' e com os curingas escapados (ex.: "100%" vira "%100\%%").
     @Query("""
             SELECT t FROM Tecido t
             WHERE (LOWER(t.nome) LIKE :padrao ESCAPE '\\' OR LOWER(t.composicao) LIKE :padrao ESCAPE '\\')

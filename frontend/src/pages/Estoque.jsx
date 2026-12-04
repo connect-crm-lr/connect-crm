@@ -37,7 +37,6 @@ export default function Estoque() {
 
   return (
     <div style={styles.container}>
-      {/* Cabeçalho */}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Estoque</h1>
@@ -49,7 +48,6 @@ export default function Estoque() {
         </button>
       </div>
 
-      {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
         <div className="filtro-busca" style={styles.searchBox}>
           <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
@@ -66,7 +64,6 @@ export default function Estoque() {
       {aviso && <div role="status" style={styles.alertOk}>{aviso}</div>}
       {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
 
-      {/* Tabela de Estoque */}
       <div className="cartoes-moldura" style={styles.tableContainer}>
         <div style={styles.tableScroll}>
           <table className="tabela-cartoes tabela-estoque" style={styles.table}>
@@ -113,7 +110,6 @@ export default function Estoque() {
         )}
       </div>
 
-      {/* Modal de Nova Entrada */}
       {isModalOpen && (
         <ModalNovaEntrada
           onClose={() => setIsModalOpen(false)}
@@ -136,7 +132,7 @@ function hojeLocal() {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-// Componente do Modal. Erros de validação aparecem abaixo do campo.
+// Modal Registrar entrada. Erros de validação aparecem abaixo do campo.
 function ModalNovaEntrada({ onClose, onSaved }) {
   // O modal pede tecido, cor (obrigatória), código (opcional), metragem e data de entrada
   const [tecidos, setTecidos] = useState([]);
@@ -352,7 +348,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
   );
 }
 
-// Estilos In-line (cores só por tokens do index.css)
+// Estilos in-line (cores só por tokens do index.css)
 const styles = {
   container: {},
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },

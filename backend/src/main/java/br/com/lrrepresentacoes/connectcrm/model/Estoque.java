@@ -15,8 +15,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /**
- * Saldo em metros de um tecido em uma cor. Existe uma linha por tecido + cor
- * (UNIQUE tecido + cor, V3). O código da cor (ex.: "05") é opcional e só informativo. O banco impede saldo negativo (CHECK metragem >= 0).
+ * Saldo em metros de um tecido em uma cor: uma linha por tecido + cor (UNIQUE na V3).
+ * O código da cor (ex.: "05") é opcional e só informativo.
+ * O banco impede saldo negativo (CHECK metragem >= 0).
  */
 @Entity
 @Table(name = "estoque")
@@ -94,7 +95,7 @@ public class Estoque {
         return cor;
     }
 
-    /** Texto para exibir: "05 Marinho" ou só "Marinho" quando não há código. */
+    // Texto para exibir: "05 Marinho", ou só "Marinho" quando não há código.
     public String getDescricaoCor() {
         return codigo == null ? cor : codigo + " " + cor;
     }

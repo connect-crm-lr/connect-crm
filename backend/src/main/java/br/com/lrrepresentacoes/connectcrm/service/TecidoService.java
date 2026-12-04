@@ -91,7 +91,7 @@ public class TecidoService {
         return TecidoResponse.de(tecido);
     }
 
-    // Reativação de tecido: RF-023, confirmada no MVP em 03/11.
+    // Reativação de tecido: RF-023 (regra 6.5).
     @Transactional
     public TecidoResponse reativar(Long id) {
         Tecido tecido = buscar(id);
@@ -107,20 +107,14 @@ public class TecidoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tecido não encontrado"));
     }
 
-    /**
-     * No LIKE, '%' e '_' são curingas. A composição costuma ter '%' ("100% Linho"),
-     * então o texto digitado é escapado para ser procurado literalmente.
-     * A barra é escapada primeiro, por ser o próprio caractere de escape (ESCAPE '\' na query).
-     */
+    // No LIKE, '%' e '_' são curingas, e a composição costuma ter '%' ("100% Linho"): o texto é
+    // escapado para ser procurado literalmente. A barra vem primeiro, por ser o caractere de escape.
     static String escaparLike(String texto) {
         return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    /**
-     * A foto do tecido é guardada só como endereço (plano B, sem upload de arquivo).
-     * Aceita apenas URL absoluta http/https com host, para o card do catálogo
-     * conseguir exibir a imagem. Em branco = tecido sem foto (o front mostra a imagem padrão).
-     */
+    // A foto é guardada só como endereço (não há upload de arquivo). Só aceita URL http/https com host,
+    // para o card do catálogo conseguir exibir a imagem. Em branco = sem foto (o front mostra a padrão).
     static String fotoUrlValidada(String fotoUrl) {
         String url = textoOpcional(fotoUrl);
         if (url == null) {
