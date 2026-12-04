@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import { listarEstoque, registrarEntrada, listarTecidosAtivos } from '../services/estoque';
+import { useConfirmacao } from '../components/useConfirmacao';
 
 const formatarMetragem = (valor) =>
   `${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} m`;
@@ -36,7 +37,6 @@ export default function Estoque() {
 
   return (
     <div style={styles.container}>
-      {/* Cabeçalho */}
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>Estoque</h1>
@@ -48,7 +48,6 @@ export default function Estoque() {
         </button>
       </div>
 
-      {/* Barra de Pesquisa */}
       <div style={styles.toolbar}>
         <div className="filtro-busca" style={styles.searchBox}>
           <Search size={18} color="var(--texto-fraco)" style={styles.searchIcon} />
@@ -65,7 +64,6 @@ export default function Estoque() {
       {aviso && <div role="status" style={styles.alertOk}>{aviso}</div>}
       {erro && <div role="alert" style={styles.alertError}>{erro}</div>}
 
-      {/* Tabela de Estoque */}
       <div className="cartoes-moldura" style={styles.tableContainer}>
         <div style={styles.tableScroll}>
           <table className="tabela-cartoes tabela-estoque" style={styles.table}>
@@ -112,7 +110,6 @@ export default function Estoque() {
         )}
       </div>
 
-      {/* Modal de Nova Entrada */}
       {isModalOpen && (
         <ModalNovaEntrada
           onClose={() => setIsModalOpen(false)}
@@ -135,10 +132,16 @@ function hojeLocal() {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-// Componente do Modal. Erros de validação aparecem abaixo do campo.
+// Modal Registrar entrada. Erros de validação aparecem abaixo do campo.
 function ModalNovaEntrada({ onClose, onSaved }) {
   // O modal pede tecido, cor (obrigatória), código (opcional), metragem e data de entrada
   const [tecidos, setTecidos] = useState([]);
+  // Linhas de estoque que a API já devolve (idTecido, cor, codigo): servem para sugerir as cores do tecido
+  // e para avisar quando a cor digitada ainda não existe. Se não carregarem, o modal funciona sem sugestão nem aviso.
+  const [linhas, setLinhas] = useState([]);
+  const [linhasCarregadas, setLinhasCarregadas] = useState(false);
+  const [codigoAuto, setCodigoAuto] = useState(''); // código que o sistema preencheu ao escolher uma cor existente
+  const { confirmar, dialogo } = useConfirmacao();
   const [idTecido, setIdTecido] = useState('');
   const [cor, setCor] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -152,9 +155,34 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     listarTecidosAtivos()
       .then(setTecidos)
       .catch((e) => setErroGeral(e.message));
+    listarEstoque()
+      .then((lista) => { setLinhas(lista); setLinhasCarregadas(true); })
+      .catch(() => { /* sem as linhas, só não há sugestão de cor nem aviso de cor nova */ });
   }, []);
 
   const limparErro = (campo) => setErros((atual) => ({ ...atual, [campo]: undefined }));
+
+  // A cor é comparada sem diferenciar maiúsculas, como a API faz.
+  const mesmaCor = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const linhaDaCor = (idDoTecido, nomeCor) => (
+    nomeCor.trim() ? linhas.find((l) => String(l.idTecido) === String(idDoTecido) && mesmaCor(l.cor, nomeCor)) : undefined
+  );
+  const coresDoTecido = linhas.filter((l) => String(l.idTecido) === String(idTecido));
+
+  // Ao escolher uma cor que já existe para o tecido, o código dela é preenchido. Se a cor deixa de existir e o código
+  // ainda é o que o sistema tinha preenchido, ele é limpo. Se a pessoa mudar o código, a API recusa e a mensagem dela aparece.
+  const sincronizarCodigo = (idDoTecido, nomeCor) => {
+    const existente = linhaDaCor(idDoTecido, nomeCor);
+    if (existente) {
+      const codigoExistente = existente.codigo ?? '';
+      setCodigo(codigoExistente);
+      setCodigoAuto(codigoExistente);
+      limparErro('codigo');
+    } else if (codigoAuto && codigo === codigoAuto) {
+      setCodigo('');
+      setCodigoAuto('');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -170,6 +198,17 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     if (Object.keys(novosErros).length > 0) {
       setErros(novosErros);
       return;
+    }
+
+    // Cor que ainda não existe para o tecido: pede confirmação antes de criar a linha. Cancelar não envia nada.
+    if (linhasCarregadas && !linhaDaCor(idTecido, cor)) {
+      const nomeDoTecido = tecidos.find((tec) => String(tec.id) === String(idTecido))?.nome ?? 'selecionado';
+      const criar = await confirmar({
+        titulo: 'Criar cor nova?',
+        mensagem: `A cor '${cor.trim()}' ainda não existe para o tecido ${nomeDoTecido}. Criar como cor nova?`,
+        rotuloConfirmar: 'Criar cor nova',
+      });
+      if (!criar) return;
     }
 
     setSalvando(true);
@@ -195,11 +234,22 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={styles.modalOverlay}>
       <div className="modal-folha" style={styles.modalCard}>
+        {dialogo}
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>Registrar entrada de estoque</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -207,10 +257,11 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Tecido</label>
+            <label htmlFor={idCampo('idTecido')} style={styles.label}>Tecido</label>
             <select
+              {...ligacao('idTecido')}
               value={idTecido}
-              onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); }}
+              onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); sincronizarCodigo(e.target.value, cor); }}
               style={styles.input}
             >
               <option value="">Selecione o tecido</option>
@@ -223,20 +274,29 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 2 }}>
-              <label style={styles.label}>Cor *</label>
+              <label htmlFor={idCampo('cor')} style={styles.label}>Cor *</label>
               <input
+                {...ligacao('cor')}
                 type="text"
+                list={idCampo('cores')}
                 placeholder="Ex: Marinho"
                 maxLength={50}
                 value={cor}
-                onChange={(e) => { setCor(e.target.value); limparErro('cor'); }}
+                onChange={(e) => { setCor(e.target.value); limparErro('cor'); sincronizarCodigo(idTecido, e.target.value); }}
                 style={styles.input}
               />
+              {/* Cores que já existem para o tecido escolhido (autocompletar) */}
+              <datalist id={idCampo('cores')}>
+                {coresDoTecido.map((l) => (
+                  <option key={l.id} value={l.cor} label={l.codigo ? `código ${l.codigo}` : undefined} />
+                ))}
+              </datalist>
               {campoErro('cor')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Código</label>
+              <label htmlFor={idCampo('codigo')} style={styles.label}>Código</label>
               <input
+                {...ligacao('codigo')}
                 type="text"
                 placeholder="Ex: 05"
                 maxLength={20}
@@ -250,8 +310,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Metragem (m)</label>
+              <label htmlFor={idCampo('metragem')} style={styles.label}>Metragem (m)</label>
               <input
+                {...ligacao('metragem')}
                 type="number"
                 inputMode="decimal"
                 step="0.01"
@@ -263,8 +324,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               {campoErro('metragem')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Data de entrada</label>
+              <label htmlFor={idCampo('dataEntrada')} style={styles.label}>Data de entrada</label>
               <input
+                {...ligacao('dataEntrada')}
                 type="date"
                 value={dataEntrada}
                 onChange={(e) => { setDataEntrada(e.target.value); limparErro('dataEntrada'); }}
@@ -286,7 +348,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
   );
 }
 
-// Estilos In-line (cores só por tokens do index.css)
+// Estilos in-line (cores só por tokens do index.css)
 const styles = {
   container: {},
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' },

@@ -91,7 +91,6 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
   return (
     <div className="ficha" style={styles.container}>
       {dialogo}
-      {/* Botão de Fechar */}
       <button onClick={onClose} className="ficha-fechar" style={styles.closeBtn} title="Fechar Ficha" aria-label="Fechar ficha">
         <X size={20} color="var(--texto-suave)" />
       </button>
@@ -103,7 +102,6 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
         <>
           <AlertaPedidoEmAberto resumo={calcularResumo(pedidos)} />
 
-          {/* Cabeçalho da Ficha */}
           <div className="ficha-cabecalho" style={styles.header}>
             <h2 className="ficha-nome" style={styles.nome}>{cliente.nome}</h2>
             <p style={styles.telefone}>{formatarTelefone(cliente.telefone)}</p>
@@ -129,7 +127,6 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
           </div>
           {erro && <p role="alert" style={styles.erro}>{erro}</p>}
 
-          {/* Navegação por Abas */}
           <div className="ficha-abas" style={styles.tabsContainer}>
             {ABAS.map((aba) => (
               <button
@@ -145,7 +142,6 @@ export default function FichaCliente({ idCliente, onClose, onEditar, onAlterado 
             ))}
           </div>
 
-          {/* Conteúdo das Abas */}
           <div style={styles.tabContent}>
             {abaAtiva === 'Dados' && (
               <div style={styles.gridDados}>

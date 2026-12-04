@@ -88,7 +88,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      {/* Cabeçalho */}
       <div style={styles.header}>
         <h1 style={styles.title}>Dashboard</h1>
         <p style={styles.date}>{dataAtual}</p>

@@ -69,12 +69,8 @@ public class Negociacao {
         this.dataFechamento = null;
     }
 
-    /**
-     * Muda o card de etapa (regra 6.3 / RD-010):
-     * - toda mudança atualiza data_ultima_movimentacao;
-     * - entrar em FECHADA ou PERDIDA preenche data_fechamento;
-     * - sair dessas etapas volta data_fechamento para null.
-     */
+    // Regra 6.3 / RD-010: toda mudança atualiza data_ultima_movimentacao. Entrar em FECHADA ou
+    // PERDIDA preenche data_fechamento; sair dessas etapas volta data_fechamento para null.
     public void moverPara(EstagioNegociacao novoEstagio, LocalDateTime agora) {
         this.estagio = novoEstagio;
         this.dataUltimaMovimentacao = agora;

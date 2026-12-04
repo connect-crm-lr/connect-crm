@@ -49,7 +49,7 @@ public class PedidoService {
     }
 
     /**
-     * Lista os pedidos, mais novos primeiro (#71 e #49). Cliente, status e período são opcionais
+     * Lista os pedidos, mais novos primeiro. Cliente, status e período são opcionais
      * e se combinam. As datas são inclusivas: o pedido feito em qualquer hora do dia "fim" entra.
      * Pedido CANCELADO continua na lista, com o status.
      */
@@ -63,7 +63,7 @@ public class PedidoService {
     }
 
     /**
-     * Total do histórico de vendas (#49, RF-022): soma só os pedidos que não são CANCELADO
+     * Total do histórico de vendas (RF-022): soma só os pedidos que não são CANCELADO
      * (regra 6.2). Filtrar por status CANCELADO resulta em total 0, porque cancelado nunca soma.
      */
     @Transactional(readOnly = true)
@@ -214,11 +214,8 @@ public class PedidoService {
         }
     }
 
-    /**
-     * Cada tecido + cor aparece uma vez por pedido (regra 6.2 e uk_item_pedido_pedido_estoque):
-     * se a mesma linha de estoque vier duas vezes, as metragens são somadas numa linha só.
-     * O LinkedHashMap mantém os itens na ordem em que foram enviados.
-     */
+    // Cada tecido + cor aparece uma vez por pedido (regra 6.2): a mesma linha de estoque enviada
+    // duas vezes vira uma linha só, com as metragens somadas. O LinkedHashMap mantém a ordem enviada.
     private static Map<Long, BigDecimal> juntarItensRepetidos(List<ItemPedidoRequest> itens) {
         Map<Long, BigDecimal> metragemPorEstoque = new LinkedHashMap<>();
         for (ItemPedidoRequest item : itens) {

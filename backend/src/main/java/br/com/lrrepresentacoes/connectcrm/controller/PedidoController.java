@@ -33,7 +33,7 @@ public class PedidoController {
         this.pedidoService = pedidoService;
     }
 
-    // GET /pedidos?clienteId=3&status=EM_ABERTO&inicio=2026-11-01&fim=2026-11-30 (todos opcionais; datas inclusivas)
+    // Filtros opcionais. As datas são inclusivas: o dia "fim" entra inteiro.
     @GetMapping
     public List<PedidoResponse> listar(@RequestParam(name = "clienteId", required = false) Long idCliente,
                                        @RequestParam(required = false) StatusPedido status,
@@ -42,7 +42,7 @@ public class PedidoController {
         return pedidoService.listar(idCliente, status, inicio, fim);
     }
 
-    // Total do histórico de vendas: não conta pedido CANCELADO. GET /pedidos/total?inicio=...&fim=...&status=PAGO
+    // Total do histórico de vendas: não conta pedido CANCELADO.
     @GetMapping("/total")
     public TotalPedidosResponse total(@RequestParam(required = false) StatusPedido status,
                                       @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate inicio,

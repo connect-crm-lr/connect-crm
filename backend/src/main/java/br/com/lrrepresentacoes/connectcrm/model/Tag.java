@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 /**
  * Etiqueta de interesse do cliente (ex.: "Linho", "Moda Festa").
- * A ligação com o cliente (tabela cliente_tag) será mapeada no lado do Cliente.
+ * A ligação com o cliente (tabela cliente_tag) é mapeada no lado do Cliente.
  */
 @Entity
 @Table(name = "tag")

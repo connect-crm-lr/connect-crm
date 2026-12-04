@@ -1,4 +1,4 @@
-/* Página pública de apresentação (/apresentacao).
+/* Página pública de apresentação (rota /).
    Todas as classes têm o prefixo "ap-" para não colidir com as telas do sistema.
    Usa os tokens de cor e as fontes do index.css. */
 
@@ -164,7 +164,8 @@
 /* ---------- Topo com a costura ---------- */
 .ap-hero {
   position: relative;
-  height: calc(var(--ap-palco) * 4);
+  /* Trajeto curto da costura: só uma tela de rolagem (o conteúdo do topo já aparece sem rolar). */
+  height: calc(var(--ap-palco) * 2);
   background: var(--indigo);
 }
 
@@ -201,7 +202,8 @@
 }
 
 .ap-marca {
-  width: min(70vw, 360px);
+  /* Em telas baixas a logo encolhe, para o título e o botão caberem no primeiro quadro */
+  width: min(70vw, 360px, 36svh);
   height: auto;
   overflow: visible;
 }
@@ -229,11 +231,6 @@
   justify-content: center;
   gap: 12px;
   margin-top: 10px;
-}
-
-.ap-revela {
-  opacity: 0;
-  transform: translateY(14px);
 }
 
 .ap-dica {
@@ -659,6 +656,30 @@
 
   .ap-nav .ap-btn {
     margin-left: auto;
+  }
+}
+
+/* Telas baixas (celular na horizontal ou pequeno): compacta o topo para o botão caber sem rolar */
+@media (max-height: 700px) {
+  .ap-cena {
+    padding-top: 68px;
+    padding-bottom: 28px;
+  }
+
+  .ap-chamada {
+    gap: 10px;
+  }
+
+  .ap-chamada h1 {
+    font-size: clamp(28px, 4.6vw, 44px);
+  }
+
+  .ap-chamada p {
+    font-size: 16px;
+  }
+
+  .ap-dica {
+    display: none;
   }
 }
 

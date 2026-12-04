@@ -165,7 +165,7 @@ Essas validações ficam no service, porque dependem de outras tabelas.
 ### 6.7 Segurança
 
 - Senha gravada com `passwordEncoder.encode()` e conferida com `passwordEncoder.matches()`.
-- Recuperação de senha responde sempre *"Se o e-mail estiver cadastrado, enviaremos o link"*, para qualquer e-mail informado.
+- Recuperação de senha mostra sempre o mesmo aviso: *"Nesta versão do sistema não há envio de e-mail. Para redefinir a senha, fale com o responsável pelo sistema."* Não há campo de e-mail nem envio de link.
 
 ---
 

@@ -117,11 +117,8 @@ public class ClienteService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado"));
     }
 
-    /**
-     * CPF/CNPJ é opcional e único (RD-016 / uk_cliente_cpf_cnpj). Conferir antes de gravar
-     * permite responder 409 dizendo qual cliente já tem o documento. Se dois cadastros
-     * chegarem juntos, o UNIQUE do banco ainda barra o segundo (409 genérico do handler).
-     */
+    // CPF/CNPJ é opcional e único (RD-016). Conferir antes permite dizer no 409 qual cliente já tem
+    // o documento. Em dois cadastros simultâneos, o UNIQUE do banco barra o segundo (409 genérico).
     private void verificarCpfCnpjLivre(String cpfCnpj, Long idClienteAtual) {
         if (cpfCnpj == null) {
             return;
@@ -134,11 +131,8 @@ public class ClienteService {
                 });
     }
 
-    /**
-     * Tags são criadas na hora, no cadastro do cliente (regra 6.4): cada nome é procurado sem
-     * diferenciar maiúsculas e a tag existente é reaproveitada; só o que não existe é criado.
-     * Nomes repetidos na mesma lista ("Linho" e "linho") viram uma tag só.
-     */
+    // Regra 6.4: reaproveita a tag existente (sem diferenciar maiúsculas) e só cria a que falta.
+    // Nomes repetidos na mesma lista ("Linho" e "linho") viram uma tag só.
     private Set<Tag> resolverTags(List<String> nomes) {
         Map<String, String> unicos = new LinkedHashMap<>();
         // Padrão Iterator: for-each percorre os nomes enviados.

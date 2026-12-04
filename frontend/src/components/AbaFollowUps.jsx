@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { listarFollowUps, criarFollowUp, concluirFollowUp } from '../services/followUps';
 import { amanhaLocal, formatarData, formatarDataHora, hojeLocal } from '../utils/formatadores';
@@ -142,7 +142,17 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={s.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={s.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={s.modalOverlay}>
@@ -154,9 +164,9 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={s.form}>
           <div style={s.inputGroup}>
-            <label style={s.label}>Data prevista *</label>
+            <label htmlFor={idCampo('dataPrevista')} style={s.label}>Data prevista *</label>
             <input
-              type="date" value={data}
+              {...ligacao('dataPrevista')} type="date" value={data}
               onChange={(e) => { setData(e.target.value); limparErro('dataPrevista'); }}
               style={s.input}
             />
@@ -164,9 +174,9 @@ function ModalFollowUp({ idCliente, onClose, onSaved }) {
           </div>
 
           <div style={s.inputGroup}>
-            <label style={s.label}>Descrição *</label>
+            <label htmlFor={idCampo('descricao')} style={s.label}>Descrição *</label>
             <textarea
-              rows={4} placeholder="Ex: Ligar para confirmar o mostruário"
+              {...ligacao('descricao')} rows={4} placeholder="Ex: Ligar para confirmar o mostruário"
               value={descricao}
               onChange={(e) => { setDescricao(e.target.value); limparErro('descricao'); }}
               style={s.input}

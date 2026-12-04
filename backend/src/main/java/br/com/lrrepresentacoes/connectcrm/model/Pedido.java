@@ -43,8 +43,7 @@ public class Pedido {
     @JoinColumn(name = "id_usuario", nullable = false, updatable = false)
     private Usuario usuario;
 
-    // Opcional: vazio = venda direta (regra 6.2). Fica só o id porque a entidade Negociacao
-    // pertence à issue do funil; a FK fk_pedido_negociacao da V1 garante que ela existe.
+    // Opcional: vazio = venda direta (regra 6.2). A FK fk_pedido_negociacao garante que a negociação existe.
     @Column(name = "id_negociacao", updatable = false)
     private Long idNegociacao;
 
@@ -83,10 +82,7 @@ public class Pedido {
         this.dataPedido = agora;
     }
 
-    /**
-     * Acrescenta o item e soma o subtotal dele ao total. O preço por metro é o do tecido
-     * no momento da venda e fica gravado no item (preço histórico, regra 6.2).
-     */
+    // Soma o subtotal do item ao total. O item grava o preço por metro do momento da venda (regra 6.2).
     public void adicionarItem(Estoque estoque, BigDecimal metragem, BigDecimal precoMetro) {
         ItemPedido item = new ItemPedido(this, estoque, metragem, precoMetro);
         this.itens.add(item);

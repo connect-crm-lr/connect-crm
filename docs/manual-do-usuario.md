@@ -36,7 +36,7 @@ Este manual é para quem usa o Connect CRM no dia a dia da **LR Representações
 - Se você já estiver logado, o botão **Entrar** da página inicial leva direto ao Dashboard.
 - O acesso fica salvo por algumas horas. Depois disso, o sistema pede o login de novo.
 
-**Esqueci minha senha:** o link abaixo do campo de senha abre uma tela para informar o e-mail. Por segurança, a resposta é sempre a mesma: *"Se o e-mail estiver cadastrado, enviaremos o link"*. Nesta versão, nenhum e-mail é enviado de verdade. Se você esquecer a senha, peça à equipe que cuida do sistema para trocá-la.
+**Esqueci minha senha:** o link abaixo do campo de senha abre uma tela com o aviso *"Nesta versão do sistema não há envio de e-mail. Para redefinir a senha, fale com o responsável pelo sistema."* Não há campo de e-mail nem envio de link. Use o botão *Voltar ao login* para sair da tela e peça à equipe que cuida do sistema para trocar a senha.
 
 > [!TIP]
 > O sistema funciona também no celular e no tablet, pelo navegador. No celular, o menu fica escondido: toque no ícone de três linhas, no topo, para abri-lo.
