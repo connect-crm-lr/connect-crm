@@ -6,7 +6,8 @@ import './Apresentacao.css';
 
 // Página pública de apresentação do Connect CRM (rota /apresentacao).
 // É só conteúdo estático: não chama a API e não usa login.
-// No topo, a logo se costura conforme a página rola, sobre um tecido índigo ondulando.
+// No topo, a logo se costura conforme a página rola, sobre um tecido índigo ondulando. A costura é só enfeite:
+// o título, o subtítulo e o botão "Acessar o sistema" já aparecem no primeiro quadro, sem rolar.
 
 const RECURSOS = [
   { icone: Users, titulo: 'Clientes e preferências', texto: 'Ficha completa de cada cliente, com tags como "Linho" ou "Moda Festa" para saber o que oferecer a quem.' },
@@ -93,9 +94,6 @@ export default function Apresentacao() {
   const nomeRef = useRef(null);
   const veuRef = useRef(null);
   const dicaRef = useRef(null);
-  const tituloRef = useRef(null);
-  const subRef = useRef(null);
-  const ctasRef = useRef(null);
   const paginaRef = useRef(null);
 
   const caminho = 'M92 170 L180 40 L270 160 Z';
@@ -107,7 +105,6 @@ export default function Apresentacao() {
     const L = guia.getTotalLength();
     guia.style.strokeDasharray = `${L} ${L}`;
     const botoes = [...marcaRef.current.querySelectorAll('.ap-botao')];
-    const revelaveis = [[tituloRef, 0.74, 0.86], [subRef, 0.8, 0.92], [ctasRef, 0.86, 0.98]];
 
     const costurar = (p) => {
       botoes.forEach((b, i) => {
@@ -129,14 +126,6 @@ export default function Apresentacao() {
       const n = suave(faixa(p, 0.64, 0.76));
       nomeRef.current.setAttribute('opacity', n);
       nomeRef.current.setAttribute('transform', `translate(0 ${(1 - n) * 10})`);
-      revelaveis.forEach(([ref, a, b]) => {
-        const t = suave(faixa(p, a, b));
-        ref.current.style.opacity = t;
-        ref.current.style.transform = `translateY(${(1 - t) * 14}px)`;
-        ref.current.style.pointerEvents = t > 0.5 ? 'auto' : 'none';
-        // Enquanto está invisível, o bloco não pode receber foco do teclado (Tab).
-        ref.current.style.visibility = t > 0.02 ? 'visible' : 'hidden';
-      });
       dicaRef.current.style.opacity = 1 - faixa(p, 0.02, 0.12);
       veuRef.current.style.opacity = 0.75 + faixa(p, 0.55, 0.9) * 0.25;
     };
@@ -280,11 +269,11 @@ export default function Apresentacao() {
               </text>
             </svg>
             <div className="ap-chamada">
-              <h1 className="ap-revela" ref={tituloRef}>O CRM de quem vende tecido</h1>
-              <p className="ap-revela" ref={subRef}>
+              <h1>O CRM de quem vende tecido</h1>
+              <p>
                 Clientes, negociações, estoque em metros e pedidos num lugar só, para o vendedor autônomo que atende pelo WhatsApp.
               </p>
-              <div className="ap-acoes ap-revela" ref={ctasRef}>
+              <div className="ap-acoes">
                 <Link className="ap-btn ap-btn--vinho" to="/login">Acessar o sistema</Link>
                 <a className="ap-btn ap-btn--contorno" href="#funcionalidades">Conhecer as funções</a>
               </div>

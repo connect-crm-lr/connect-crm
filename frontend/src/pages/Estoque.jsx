@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import { listarEstoque, registrarEntrada, listarTecidosAtivos } from '../services/estoque';
+import { useConfirmacao } from '../components/useConfirmacao';
 
 const formatarMetragem = (valor) =>
   `${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} m`;
@@ -139,6 +140,12 @@ function hojeLocal() {
 function ModalNovaEntrada({ onClose, onSaved }) {
   // O modal pede tecido, cor (obrigatória), código (opcional), metragem e data de entrada
   const [tecidos, setTecidos] = useState([]);
+  // Linhas de estoque que a API já devolve (idTecido, cor, codigo): servem para sugerir as cores do tecido
+  // e para avisar quando a cor digitada ainda não existe. Se não carregarem, o modal funciona sem sugestão nem aviso.
+  const [linhas, setLinhas] = useState([]);
+  const [linhasCarregadas, setLinhasCarregadas] = useState(false);
+  const [codigoAuto, setCodigoAuto] = useState(''); // código que o sistema preencheu ao escolher uma cor existente
+  const { confirmar, dialogo } = useConfirmacao();
   const [idTecido, setIdTecido] = useState('');
   const [cor, setCor] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -152,9 +159,34 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     listarTecidosAtivos()
       .then(setTecidos)
       .catch((e) => setErroGeral(e.message));
+    listarEstoque()
+      .then((lista) => { setLinhas(lista); setLinhasCarregadas(true); })
+      .catch(() => { /* sem as linhas, só não há sugestão de cor nem aviso de cor nova */ });
   }, []);
 
   const limparErro = (campo) => setErros((atual) => ({ ...atual, [campo]: undefined }));
+
+  // A cor é comparada sem diferenciar maiúsculas, como a API faz.
+  const mesmaCor = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const linhaDaCor = (idDoTecido, nomeCor) => (
+    nomeCor.trim() ? linhas.find((l) => String(l.idTecido) === String(idDoTecido) && mesmaCor(l.cor, nomeCor)) : undefined
+  );
+  const coresDoTecido = linhas.filter((l) => String(l.idTecido) === String(idTecido));
+
+  // Ao escolher uma cor que já existe para o tecido, o código dela é preenchido. Se a cor deixa de existir e o código
+  // ainda é o que o sistema tinha preenchido, ele é limpo. Se a pessoa mudar o código, a API recusa e a mensagem dela aparece.
+  const sincronizarCodigo = (idDoTecido, nomeCor) => {
+    const existente = linhaDaCor(idDoTecido, nomeCor);
+    if (existente) {
+      const codigoExistente = existente.codigo ?? '';
+      setCodigo(codigoExistente);
+      setCodigoAuto(codigoExistente);
+      limparErro('codigo');
+    } else if (codigoAuto && codigo === codigoAuto) {
+      setCodigo('');
+      setCodigoAuto('');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -170,6 +202,17 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     if (Object.keys(novosErros).length > 0) {
       setErros(novosErros);
       return;
+    }
+
+    // Cor que ainda não existe para o tecido: pede confirmação antes de criar a linha. Cancelar não envia nada.
+    if (linhasCarregadas && !linhaDaCor(idTecido, cor)) {
+      const nomeDoTecido = tecidos.find((tec) => String(tec.id) === String(idTecido))?.nome ?? 'selecionado';
+      const criar = await confirmar({
+        titulo: 'Criar cor nova?',
+        mensagem: `A cor '${cor.trim()}' ainda não existe para o tecido ${nomeDoTecido}. Criar como cor nova?`,
+        rotuloConfirmar: 'Criar cor nova',
+      });
+      if (!criar) return;
     }
 
     setSalvando(true);
@@ -210,6 +253,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
   return (
     <div className="modal-fundo" style={styles.modalOverlay}>
       <div className="modal-folha" style={styles.modalCard}>
+        {dialogo}
         <div style={styles.modalHeader}>
           <h2 style={styles.modalTitle}>Registrar entrada de estoque</h2>
           <button type="button" onClick={onClose} aria-label="Fechar" style={styles.closeBtn}><X size={20} color="var(--texto-suave)" /></button>
@@ -221,7 +265,7 @@ function ModalNovaEntrada({ onClose, onSaved }) {
             <select
               {...ligacao('idTecido')}
               value={idTecido}
-              onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); }}
+              onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); sincronizarCodigo(e.target.value, cor); }}
               style={styles.input}
             >
               <option value="">Selecione o tecido</option>
@@ -238,12 +282,19 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               <input
                 {...ligacao('cor')}
                 type="text"
+                list={idCampo('cores')}
                 placeholder="Ex: Marinho"
                 maxLength={50}
                 value={cor}
-                onChange={(e) => { setCor(e.target.value); limparErro('cor'); }}
+                onChange={(e) => { setCor(e.target.value); limparErro('cor'); sincronizarCodigo(idTecido, e.target.value); }}
                 style={styles.input}
               />
+              {/* Cores que já existem para o tecido escolhido (autocompletar) */}
+              <datalist id={idCampo('cores')}>
+                {coresDoTecido.map((l) => (
+                  <option key={l.id} value={l.cor} label={l.codigo ? `código ${l.codigo}` : undefined} />
+                ))}
+              </datalist>
               {campoErro('cor')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
