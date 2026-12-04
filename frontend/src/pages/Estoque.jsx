@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import { listarEstoque, registrarEntrada, listarTecidosAtivos } from '../services/estoque';
 
@@ -195,7 +195,17 @@ function ModalNovaEntrada({ onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={styles.modalOverlay}>
@@ -207,8 +217,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Tecido</label>
+            <label htmlFor={idCampo('idTecido')} style={styles.label}>Tecido</label>
             <select
+              {...ligacao('idTecido')}
               value={idTecido}
               onChange={(e) => { setIdTecido(e.target.value); limparErro('idTecido'); }}
               style={styles.input}
@@ -223,8 +234,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 2 }}>
-              <label style={styles.label}>Cor *</label>
+              <label htmlFor={idCampo('cor')} style={styles.label}>Cor *</label>
               <input
+                {...ligacao('cor')}
                 type="text"
                 placeholder="Ex: Marinho"
                 maxLength={50}
@@ -235,8 +247,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               {campoErro('cor')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Código</label>
+              <label htmlFor={idCampo('codigo')} style={styles.label}>Código</label>
               <input
+                {...ligacao('codigo')}
                 type="text"
                 placeholder="Ex: 05"
                 maxLength={20}
@@ -250,8 +263,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Metragem (m)</label>
+              <label htmlFor={idCampo('metragem')} style={styles.label}>Metragem (m)</label>
               <input
+                {...ligacao('metragem')}
                 type="number"
                 inputMode="decimal"
                 step="0.01"
@@ -263,8 +277,9 @@ function ModalNovaEntrada({ onClose, onSaved }) {
               {campoErro('metragem')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Data de entrada</label>
+              <label htmlFor={idCampo('dataEntrada')} style={styles.label}>Data de entrada</label>
               <input
+                {...ligacao('dataEntrada')}
                 type="date"
                 value={dataEntrada}
                 onChange={(e) => { setDataEntrada(e.target.value); limparErro('dataEntrada'); }}
