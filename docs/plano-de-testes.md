@@ -99,8 +99,8 @@ Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). O tipo **S**
 | CT-RF001-04 | M | planejado | entrar pela tela de login | credenciais válidas | abre o Dashboard |
 | CT-RF001-05 | M | planejado | abrir `/clientes` direto na barra de endereço, sem login | — | volta para `/login` |
 | CT-RF001-06 | I | **existente** | `SegurancaIntegracaoTest.tokenFalsificado_responde401` | `Authorization: Bearer` com um token falsificado | 401 |
-| CT-RF002-01 | M | planejado | "Esqueci minha senha" com e-mail cadastrado | e-mail da V2 | *"Se o e-mail estiver cadastrado, enviaremos o link"* |
-| CT-RF002-02 | M | planejado | "Esqueci minha senha" com e-mail não cadastrado | `naoexiste@teste.com` | **a mesma** mensagem do CT-RF002-01 |
+| CT-RF002-01 | M | planejado | na tela de login, clicar em "Esqueci minha senha" | — | abre a tela com o aviso fixo *"Nesta versão do sistema não há envio de e-mail. Para redefinir a senha, fale com o responsável pelo sistema."*, sem campo de e-mail e sem botão de envio |
+| CT-RF002-02 | M | planejado | na tela "Esqueci minha senha", clicar em "Voltar ao login" | — | volta para `/login` |
 | CT-RNF003-01 | I | planejado | ler a coluna `senha_hash` do usuário | — | valor começa com `$2a$` (BCrypt), nunca a senha em texto |
 | CT-RNF003-02 | U | **existente** | `AuthServiceTest.login_comSenhaCorreta_devolveOTokenBearer` e `AuthServiceTest.login_comSenhaErrada_lancaCredenciaisInvalidasSemGerarToken` | senha correta e incorreta, conferidas com `passwordEncoder.matches()` (BCrypt de verdade no teste) | correta: devolve o token `Bearer`; incorreta: recusa sem gerar token |
 
@@ -274,4 +274,4 @@ Os 2 casos de sistema (S, seção 6.11) são automatizados com o Playwright, rod
 
 - **Conferir com a ERS:** o roadmap agrupa as regras do pedido como "RD-003 a 009". Só a RD-008 tem o texto citado (*só cancela pedido não cancelado*). Por isso os casos dessas regras usam o ID de grupo `CT-RD003a009-xx`. Quem cuida da ERS deve trocar cada um pelo RD exato.
 - **RD-001 e RD-002** não aparecem no roadmap. Se forem do MVP, precisam de casos.
-- **RF-002:** o plano segue o plano B decidido em 03/11 (só a tela, sem envio de e-mail).
+- **RF-002:** o plano segue o plano B decidido em 03/11 (só a tela, sem envio de e-mail). Desde a #121, a tela mostra só o aviso fixo, sem campo de e-mail (ajuste R1 da avaliação heurística).
