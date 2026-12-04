@@ -12,13 +12,17 @@ Simula o revendedor no navegador, passando por front-end, API e banco (issue 6.5
 
 Cada execução cria os próprios dados, com nome único (sufixo de data e hora), e **não altera os dados de demonstração**. Os dados do teste ficam no banco: use um banco descartável (veja abaixo) e não rode contra produção.
 
+## No CI
+
+O job **Sistema (E2E)** (`.github/workflows/ci.yml`, issue #99) roda estes testes em todo PR que mexe em `backend/`, `frontend/`, `database/`, `e2e/`, `docker-compose.yml` ou no próprio CI. Ele sobe banco, API e front com o `docker-compose.yml` da raiz num ambiente descartável do runner (a senha do banco e a chave do JWT são geradas no próprio job, nada de segredo real), lê a senha do usuário de desenvolvimento do comentário da migration V2 e roda `npx playwright test` contra `http://localhost:8088`. Se falhar, o relatório do Playwright e os logs do Compose ficam como artefatos do job por 7 dias. O banco do Compose nasce só com as migrations V1 a V3 (sem os dados de demonstração): os cenários criam os próprios dados.
+
 ## O que precisa estar no ar
 
 1. **Banco** PostgreSQL 17 com as migrations aplicadas.
 2. **API** (back-end) apontando para esse banco.
 3. **Front** (Vite) apontando para essa API (`VITE_API_URL`).
 
-O caminho mais simples é subir o sistema como no README da raiz (`docker compose` em `database/`, `./mvnw spring-boot:run` em `backend/` com o perfil `dev` e `npm run dev` em `frontend/`).
+O caminho mais simples é o `docker-compose.yml` da raiz (passo a passo em `docs/docker-compose.md`; o front sobe em `http://localhost:8088`, então use `E2E_BASE_URL=http://localhost:8088`). Também dá para subir o sistema como no README da raiz (`docker compose` em `database/`, `./mvnw spring-boot:run` em `backend/` com o perfil `dev` e `npm run dev` em `frontend/`).
 
 ### Ambiente descartável (sem tocar no banco do dia a dia)
 

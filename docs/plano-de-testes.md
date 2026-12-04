@@ -33,9 +33,9 @@ Issue: [#35](https://github.com/connect-crm-lr/connect-crm/issues/35) · Execuç
 | **I** | Integração com o banco real (transação, concorrência, constraints) | `@SpringBootTest` + PostgreSQL | `backend/src/test/` | CI em todo PR |
 | **M** | Manual de tela (passo a passo no navegador) | roteiro deste plano | — | autor do PR e revisor |
 | **A** | Aceitação com o usuário real | roteiro + SUS | issue 5.3 | Yan e Maria Eduarda |
-| **S** | Sistema (ponta a ponta: navegador, front-end, API e banco) | Playwright | `e2e/` | quem tiver o sistema no ar (execução local, fora do CI) |
+| **S** | Sistema (ponta a ponta: navegador, front-end, API e banco) | Playwright | `e2e/` | CI em todo PR (job **Sistema (E2E)**, com o Docker Compose) e quem tiver o sistema no ar |
 
-Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). O tipo **S** também é automatizado, mas roda localmente. Os tipos **M** e **A** são **manuais**.
+Os tipos **U**, **C**, **I** e **S** são **automatizados** (rodam no CI). Os tipos **M** e **A** são **manuais**.
 
 ## 4. Ambiente e dados
 
@@ -242,7 +242,7 @@ Os tipos **U**, **C** e **I** são **automatizados** (rodam no CI). O tipo **S**
 
 ### 6.11 Testes de sistema (fim a fim, issue 6.5)
 
-Rodam no navegador com o Playwright (pasta `e2e/`; passo a passo no [README do e2e](../e2e/README.md)), contra o sistema inteiro no ar. Cada execução cria os próprios dados, com nome único (sufixo de data e hora), e não altera os dados de demonstração.
+Rodam no navegador com o Playwright (pasta `e2e/`; passo a passo no [README do e2e](../e2e/README.md)), contra o sistema inteiro no ar (no CI, o job **Sistema (E2E)** o sobe com o Docker Compose a cada PR). Cada execução cria os próprios dados, com nome único (sufixo de data e hora), e não altera os dados de demonstração.
 
 | ID | Tipo | Status | Passos | Entrada | Resultado esperado |
 |---|---|---|---|---|---|
@@ -260,7 +260,7 @@ Rodam no navegador com o Playwright (pasta `e2e/`; passo a passo no [README do e
 
 Os automatizados (U + C + I) somam 77 casos. Os manuais (M + A), 24.
 
-Os 2 casos de sistema (S, seção 6.11) são automatizados com o Playwright, rodam localmente e ficam fora desta contagem de 101 casos.
+Os 2 casos de sistema (S, seção 6.11) são automatizados com o Playwright, rodam no CI (job **Sistema (E2E)**, issue #99) e também localmente, e ficam fora desta contagem de 101 casos.
 
 ## 8. Execução e registro
 

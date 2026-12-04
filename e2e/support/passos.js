@@ -42,7 +42,9 @@ export async function cadastrarCliente(pagina, nome) {
   await campo(pagina, 'Telefone (WhatsApp) *').fill(telefoneUnico());
   await pagina.getByRole('button', { name: 'Salvar' }).click();
   await expect(pagina.getByRole('status')).toContainText('Cliente cadastrado com sucesso');
-  await expect(pagina.getByText(nome, { exact: true })).toBeVisible();
+  // Depois de salvar, a ficha do cliente abre sozinha: o nome aparece na lista e no título da ficha.
+  // Por isso a conferência é pela linha da lista (uma só), e não pelo texto solto.
+  await expect(pagina.getByRole('row').filter({ hasText: nome })).toHaveCount(1);
 }
 
 export async function cadastrarTecido(pagina, nome, precoMetro) {

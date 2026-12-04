@@ -26,6 +26,7 @@ jobs:
     outputs:
       backend: ${{ steps.filtro.outputs.backend }}
       frontend: ${{ steps.filtro.outputs.frontend }}
+      sistema: ${{ steps.filtro.outputs.sistema }}
       frontend_pronto: ${{ steps.front.outputs.pronto }}
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +42,13 @@ jobs:
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
+              - '.github/workflows/ci.yml'
+            sistema:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'database/**'
+              - 'e2e/**'
+              - 'docker-compose.yml'
               - '.github/workflows/ci.yml'
 
       # O job do front so entra depois do merge do PR do front-end:
@@ -165,3 +173,101 @@ jobs:
 
       - name: Build (npm run build)
         run: npm run build
+
+  # Teste de sistema (ponta a ponta, issue #99): sobe banco, API e front com o docker-compose.yml da raiz,
+  # num ambiente descartavel do runner, e roda o Playwright da pasta e2e/ contra o front.
+  # Nada de segredo real: a senha do banco e a chave do JWT sao geradas no proprio job e o runner e descartado.
+  # O banco nasce so com as migrations V1 a V3 (sem os dados de demonstracao): o teste cria os proprios dados.
+  sistema:
+    name: Sistema (E2E)
+    needs: mudancas
+    if: needs.mudancas.outputs.sistema == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://localhost:8088
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Arquivo de variaveis do Compose fora do repositorio (no diretorio temporario do runner).
+      # ::add-mask:: esconde os valores nos logs do GitHub.
+      - name: Gerar as variaveis do ambiente descartavel
+        run: |
+          senha_banco="$(openssl rand -hex 16)"
+          chave_jwt="$(openssl rand -hex 32)"
+          echo "::add-mask::$senha_banco"
+          echo "::add-mask::$chave_jwt"
+          {
+            echo "POSTGRES_DB=connect_crm"
+            echo "POSTGRES_USER=connectcrm"
+            echo "POSTGRES_PASSWORD=$senha_banco"
+            echo "JWT_SECRET=$chave_jwt"
+            echo "WEB_PORT=8088"
+            echo "API_PORT=8180"
+          } > "$RUNNER_TEMP/compose.env"
+          echo "COMPOSE_ENV=$RUNNER_TEMP/compose.env" >> "$GITHUB_ENV"
+
+      # --wait espera os 3 servicos (db, api e web) ficarem "healthy" antes de seguir.
+      - name: Subir o sistema com o Docker Compose
+        run: docker compose --env-file "$COMPOSE_ENV" up -d --build --wait --wait-timeout 300
+
+      # Usuario inicial da migration V2: a senha de desenvolvimento esta no comentario do arquivo.
+      # Ela e lida aqui, em tempo de execucao, e nunca escrita neste YAML.
+      - name: Ler a senha do usuario de desenvolvimento (migration V2)
+        run: |
+          senha="$(grep -o 'Senha inicial "[^"]*"' backend/src/main/resources/db/migration/V2__seed_inicial.sql | sed -E 's/Senha inicial "(.*)"/\1/')"
+          if [ -z "$senha" ]; then
+            echo "Senha de desenvolvimento nao encontrada no comentario da V2__seed_inicial.sql."
+            exit 1
+          fi
+          echo "::add-mask::$senha"
+          echo "E2E_SENHA=$senha" >> "$GITHUB_ENV"
+
+      - name: Configurar Node 24 com cache do npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Instalar dependencias do e2e (npm ci)
+        working-directory: e2e
+        run: npm ci
+
+      - name: Instalar o Chromium do Playwright
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Rodar o teste de sistema (Playwright)
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Guardar o relatorio do Playwright (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Guardar os logs do Compose (se falhar)
+        if: failure()
+        run: docker compose --env-file "$COMPOSE_ENV" logs --no-color > "$RUNNER_TEMP/compose.log" 2>&1 || true
+
+      - name: Publicar os logs do Compose (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compose-logs
+          path: ${{ runner.temp }}/compose.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Sempre derruba o ambiente, passando ou falhando (containers, rede, volume do banco e imagens locais).
+      - name: Derrubar o Docker Compose
+        if: always()
+        run: docker compose --env-file "$COMPOSE_ENV" down -v --rmi local || true

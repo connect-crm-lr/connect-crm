@@ -203,7 +203,7 @@ flowchart TB
     FLY -->|"na subida da API"| DB
     SPA -.->|"abre o link no navegador"| WA
     CRON -->|"GET /actuator/health/liveness"| ACT
-    CI -.->|"testes, lint, build, imagem Docker"| APIB
+    CI -.->|"testes, lint, build, imagem Docker, teste de sistema (E2E)"| APIB
 ```
 
 | Componente | Responsabilidade | Onde está |
@@ -212,7 +212,7 @@ flowchart TB
 | API | regras de negócio, autenticação, acesso ao banco | `backend/` |
 | Banco | persistência e restrições de dados | `backend/src/main/resources/db/migration/` |
 | Flyway | versiona e aplica o esquema do banco | `backend/src/main/resources/db/` |
-| CI | build, testes, lint e build da imagem Docker em cada PR | `.github/workflows/ci.yml` |
+| CI | build, testes, lint, build da imagem Docker e teste de sistema (E2E) em cada PR | `.github/workflows/ci.yml` |
 
 ## 2.4 Serviços (rotas da API)
 
@@ -303,9 +303,10 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Nível | Situação |
 |---|---|
 | **Render** orquestra os dois serviços pelo Blueprint: constrói a imagem, sobe o container e confere o *health check* | **Implementado** (`render.yaml`) |
-| **GitHub Actions** orquestra a verificação do código: detecta as pastas alteradas e roda back-end, imagem Docker e front-end | **Implementado** (`.github/workflows/ci.yml`) |
+| **GitHub Actions** orquestra a verificação do código: detecta as pastas alteradas e roda back-end, imagem Docker, front-end e o teste de sistema (E2E) | **Implementado** (`.github/workflows/ci.yml`) |
 | **Docker Compose do banco** (`database/docker-compose.yml`, só o PostgreSQL) | **Implementado** |
-| **Docker Compose do sistema completo** (`db`, `api` e `web`, com `healthcheck` e `depends_on: service_healthy`) | **Planejado** ([#95](https://github.com/connect-crm-lr/connect-crm/issues/95), aberta) |
+| **Docker Compose do sistema completo** (`db`, `api` e `web`, com `healthcheck` e `depends_on: service_healthy`) | **Implementado** (`docker-compose.yml`, PR [#114](https://github.com/connect-crm-lr/connect-crm/pull/114), issue [#95](https://github.com/connect-crm-lr/connect-crm/issues/95)) |
+| **Teste de sistema (E2E)**: o job **Sistema (E2E)** do CI sobe o sistema com o Docker Compose num ambiente descartável do runner e roda o Playwright (`e2e/`) contra o front; o relatório vai como artefato se falhar | **Implementado** (`.github/workflows/ci.yml`, issue [#99](https://github.com/connect-crm-lr/connect-crm/issues/99)) |
 | Kubernetes, Swarm ou outro orquestrador | **Não existe** |
 
 ## 2.10 Observabilidade
@@ -369,4 +370,5 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | CI | `.github/workflows/ci.yml` | PR #13 |
 | Deploy | `backend/Dockerfile`, `render.yaml`, `docs/deploy.md` | PR #63, issues #43 e #50, PR #109 |
 | Backup de produção | `.github/workflows/backup-producao.yml`, `database/README.md` (seção "Backup de produção") | issue #97, PR #110 |
-| Docker Compose completo | — | issue #95 |
+| Docker Compose completo | `docker-compose.yml`, `docs/docker-compose.md` | PR #114, issue #95 |
+| Teste de sistema (E2E) | `e2e/`, job "Sistema (E2E)" em `.github/workflows/ci.yml` | PR #116, issue #99 |
