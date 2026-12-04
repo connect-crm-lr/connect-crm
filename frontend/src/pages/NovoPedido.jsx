@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Plus, Trash2, CheckCircle } from 'lucide-react';
 import { listarClientes } from '../services/clientes';
@@ -173,7 +173,17 @@ export default function NovoPedido() {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   // Só para exibir no Resumo: o cliente escolhido e a forma de pagamento escolhida.
   const clienteEscolhido = clientes.find((c) => String(c.id) === String(idCliente));
@@ -199,8 +209,11 @@ export default function NovoPedido() {
           <div style={styles.card}>
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>1</span>Cliente</h2>
             <div style={styles.inputGroup}>
-              <label style={styles.label}>Selecione o cliente *</label>
+              <label htmlFor={idCampo('cliente')} style={styles.label}>Selecione o cliente *</label>
               <select
+                id={idCampo('cliente')}
+                aria-invalid={Boolean(erros.cliente || erros.idCliente)}
+                aria-describedby={[erros.cliente && idCampo('cliente-erro'), erros.idCliente && idCampo('idCliente-erro')].filter(Boolean).join(' ') || undefined}
                 value={idCliente}
                 onChange={(e) => { setIdCliente(e.target.value); limparErro('cliente'); }}
                 disabled={Boolean(idNegociacao)}
@@ -223,8 +236,9 @@ export default function NovoPedido() {
 
             <div className="pedido-add" style={styles.addRow}>
               <div style={{ flex: '3 1 240px', minWidth: 0 }}>
-                <label style={styles.subLabel}>Tecido e cor</label>
+                <label htmlFor={idCampo('linha')} style={styles.subLabel}>Tecido e cor</label>
                 <select
+                  {...ligacao('linha')}
                   value={linhaSel}
                   onChange={(e) => { setLinhaSel(e.target.value); limparErro('linha'); }}
                   style={styles.input}
@@ -239,8 +253,9 @@ export default function NovoPedido() {
                 {campoErro('linha')}
               </div>
               <div style={{ flex: '1 1 110px', minWidth: 0 }}>
-                <label style={styles.subLabel}>Metragem (m)</label>
+                <label htmlFor={idCampo('metragemSel')} style={styles.subLabel}>Metragem (m)</label>
                 <input
+                  {...ligacao('metragemSel')}
                   type="number" inputMode="decimal" step="0.01" placeholder="0,00" value={metragemSel}
                   onChange={(e) => { setMetragemSel(e.target.value); limparErro('metragemSel'); }}
                   style={styles.input}
@@ -266,8 +281,11 @@ export default function NovoPedido() {
                         <span style={styles.itemCor}> — {linha?.descricaoCor}</span>
                       </div>
                       <div style={{ flex: '1 1 100px', minWidth: 0 }}>
-                        <label style={styles.subLabel}>Metragem (m)</label>
+                        <label htmlFor={idCampo(`item-${item.idEstoque}`)} style={styles.subLabel}>Metragem (m)</label>
                         <input
+                          id={idCampo(`item-${item.idEstoque}`)}
+                          aria-invalid={Boolean(erros[`item${idx}`])}
+                          aria-describedby={erros[`item${idx}`] ? idCampo(`item${idx}-erro`) : undefined}
                           type="number" inputMode="decimal" step="0.01" value={item.metragem}
                           onChange={(e) => alterarMetragem(item.idEstoque, e.target.value)}
                           style={styles.input}
@@ -301,8 +319,9 @@ export default function NovoPedido() {
             <h2 style={styles.cardTitle}><span style={styles.passoNumero}>3</span>Pagamento</h2>
 
             <div style={styles.inputGroup}>
-              <label style={styles.label}>Forma de pagamento *</label>
+              <label htmlFor={idCampo('formaPagamento')} style={styles.label}>Forma de pagamento *</label>
               <select
+                {...ligacao('formaPagamento')}
                 value={formaPagamento}
                 onChange={(e) => { setFormaPagamento(e.target.value); limparErro('formaPagamento'); }}
                 style={styles.input}

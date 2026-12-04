@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { listarInteracoes, registrarInteracao } from '../services/interacoes';
 import { formatarData, hojeLocal } from '../utils/formatadores';
@@ -109,7 +109,17 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={s.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={s.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={s.modalOverlay}>
@@ -122,17 +132,17 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
         <form onSubmit={handleSubmit} noValidate style={s.form}>
           <div style={s.row}>
             <div style={{ ...s.inputGroup, flex: 1 }}>
-              <label style={s.label}>Tipo *</label>
-              <select value={tipo} onChange={(e) => { setTipo(e.target.value); limparErro('tipo'); }} style={s.input}>
+              <label htmlFor={idCampo('tipo')} style={s.label}>Tipo *</label>
+              <select {...ligacao('tipo')} value={tipo} onChange={(e) => { setTipo(e.target.value); limparErro('tipo'); }} style={s.input}>
                 <option value="">Selecione o tipo</option>
                 {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
               </select>
               {campoErro('tipo')}
             </div>
             <div style={{ ...s.inputGroup, flex: 1 }}>
-              <label style={s.label}>Data *</label>
+              <label htmlFor={idCampo('dataInteracao')} style={s.label}>Data *</label>
               <input
-                type="date" value={data} max={hojeLocal()}
+                {...ligacao('dataInteracao')} type="date" value={data} max={hojeLocal()}
                 onChange={(e) => { setData(e.target.value); limparErro('dataInteracao'); }}
                 style={s.input}
               />
@@ -141,9 +151,9 @@ function ModalInteracao({ idCliente, onClose, onSaved }) {
           </div>
 
           <div style={s.inputGroup}>
-            <label style={s.label}>Descrição *</label>
+            <label htmlFor={idCampo('descricao')} style={s.label}>Descrição *</label>
             <textarea
-              rows={4} value={descricao}
+              {...ligacao('descricao')} rows={4} value={descricao}
               onChange={(e) => { setDescricao(e.target.value); limparErro('descricao'); }}
               style={s.input}
             />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Search, Plus, MessageSquare, X } from 'lucide-react';
 import FichaCliente from '../components/FichaCliente';
 import { useConfirmacao } from '../components/useConfirmacao';
@@ -390,7 +390,17 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={styles.modalOverlay}>
@@ -402,42 +412,42 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Nome *</label>
-            <input name="nome" type="text" value={form.nome} onChange={handleChange} style={styles.input} />
+            <label htmlFor={idCampo('nome')} style={styles.label}>Nome *</label>
+            <input {...ligacao('nome')} name="nome" type="text" value={form.nome} onChange={handleChange} style={styles.input} />
             {campoErro('nome')}
           </div>
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Telefone (WhatsApp) *</label>
+              <label htmlFor={idCampo('telefone')} style={styles.label}>Telefone (WhatsApp) *</label>
               <input
-                name="telefone" type="tel" inputMode="tel" placeholder="(62) 99999-8888"
+                {...ligacao('telefone')} name="telefone" type="tel" inputMode="tel" placeholder="(62) 99999-8888"
                 value={form.telefone} onChange={handleChange} style={styles.input}
               />
               {campoErro('telefone')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>E-mail</label>
-              <input name="email" type="text" inputMode="email" autoComplete="email" value={form.email} onChange={handleChange} style={styles.input} />
+              <label htmlFor={idCampo('email')} style={styles.label}>E-mail</label>
+              <input {...ligacao('email')} name="email" type="text" inputMode="email" autoComplete="email" value={form.email} onChange={handleChange} style={styles.input} />
               {campoErro('email')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>CPF/CNPJ</label>
-            <input name="cpfCnpj" type="text" inputMode="numeric" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
+            <label htmlFor={idCampo('cpfCnpj')} style={styles.label}>CPF/CNPJ</label>
+            <input {...ligacao('cpfCnpj')} name="cpfCnpj" type="text" inputMode="numeric" value={form.cpfCnpj} onChange={handleChange} style={styles.input} />
             {campoErro('cpfCnpj')}
           </div>
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 3 }}>
-              <label style={styles.label}>Cidade</label>
-              <input name="cidade" type="text" value={form.cidade} onChange={handleChange} style={styles.input} />
+              <label htmlFor={idCampo('cidade')} style={styles.label}>Cidade</label>
+              <input {...ligacao('cidade')} name="cidade" type="text" value={form.cidade} onChange={handleChange} style={styles.input} />
               {campoErro('cidade')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>UF</label>
-              <select name="uf" value={form.uf} onChange={handleChange} style={styles.input}>
+              <label htmlFor={idCampo('uf')} style={styles.label}>UF</label>
+              <select {...ligacao('uf')} name="uf" value={form.uf} onChange={handleChange} style={styles.input}>
                 {/* Opção vazia só para o cliente antigo sem UF: a UF é opcional na API. */}
                 {!form.uf && <option value="">—</option>}
                 {UFS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
@@ -447,7 +457,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Tags</label>
+            <label htmlFor={idCampo('tags')} style={styles.label}>Tags</label>
             <div style={styles.tagsContainer}>
               {tags.map((tag) => (
                 <span key={tag} style={styles.tagBadge}>
@@ -465,7 +475,7 @@ function ModalCliente({ cliente, tagsExistentes, onClose, onSaved }) {
             </div>
             <div style={styles.row}>
               <input
-                type="text" list="tags-existentes" placeholder="Digite uma tag e pressione Enter"
+                {...ligacao('tags')} type="text" list="tags-existentes" placeholder="Digite uma tag e pressione Enter"
                 value={novaTag} onChange={(e) => setNovaTag(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarTag(); } }}
                 style={styles.input}

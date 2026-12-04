@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import {
   listarTecidos,
@@ -224,7 +224,17 @@ function ModalTecido({ tecido, onClose, onSaved }) {
     }
   };
 
-  const campoErro = (nome) => erros[nome] && <p role="alert" style={styles.fieldError}>{erros[nome]}</p>;
+  // Cada rótulo é ligado ao campo por htmlFor + id; o id vem do useId, então não repete se dois formulários existirem juntos.
+  const idForm = useId();
+  const idCampo = (nome) => `${idForm}-${nome}`;
+  // Atributos do campo: id, aria-invalid e aria-describedby apontando para a mensagem de erro (quando há).
+  const ligacao = (nome) => ({
+    id: idCampo(nome),
+    'aria-invalid': Boolean(erros[nome]),
+    'aria-describedby': erros[nome] ? idCampo(`${nome}-erro`) : undefined,
+  });
+
+  const campoErro = (nome) => erros[nome] && <p id={idCampo(`${nome}-erro`)} role="alert" style={styles.fieldError}>{erros[nome]}</p>;
 
   return (
     <div className="modal-fundo" style={styles.modalOverlay}>
@@ -236,24 +246,24 @@ function ModalTecido({ tecido, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label style={styles.label}>URL da foto (opcional)</label>
+            <label htmlFor={idCampo('fotoUrl')} style={styles.label}>URL da foto (opcional)</label>
             <input
-              name="fotoUrl" type="url" placeholder="https://..."
+              {...ligacao('fotoUrl')} name="fotoUrl" type="url" placeholder="https://..."
               value={formData.fotoUrl} onChange={handleChange} style={styles.input}
             />
             {campoErro('fotoUrl')}
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Nome *</label>
-            <input name="nome" type="text" value={formData.nome} onChange={handleChange} style={styles.input} />
+            <label htmlFor={idCampo('nome')} style={styles.label}>Nome *</label>
+            <input {...ligacao('nome')} name="nome" type="text" value={formData.nome} onChange={handleChange} style={styles.input} />
             {campoErro('nome')}
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Composição</label>
+            <label htmlFor={idCampo('composicao')} style={styles.label}>Composição</label>
             <input
-              name="composicao" type="text" placeholder="Ex: 100% Algodão"
+              {...ligacao('composicao')} name="composicao" type="text" placeholder="Ex: 100% Algodão"
               value={formData.composicao} onChange={handleChange} style={styles.input}
             />
             {campoErro('composicao')}
@@ -261,20 +271,20 @@ function ModalTecido({ tecido, onClose, onSaved }) {
 
           <div style={styles.row}>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Gramatura (g/m²)</label>
-              <input name="gramatura" type="number" inputMode="numeric" value={formData.gramatura} onChange={handleChange} style={styles.input} />
+              <label htmlFor={idCampo('gramatura')} style={styles.label}>Gramatura (g/m²)</label>
+              <input {...ligacao('gramatura')} name="gramatura" type="number" inputMode="numeric" value={formData.gramatura} onChange={handleChange} style={styles.input} />
               {campoErro('gramatura')}
             </div>
             <div style={{ ...styles.inputGroup, flex: 1 }}>
-              <label style={styles.label}>Largura (m)</label>
-              <input name="largura" type="number" inputMode="decimal" step="0.01" value={formData.largura} onChange={handleChange} style={styles.input} />
+              <label htmlFor={idCampo('largura')} style={styles.label}>Largura (m)</label>
+              <input {...ligacao('largura')} name="largura" type="number" inputMode="decimal" step="0.01" value={formData.largura} onChange={handleChange} style={styles.input} />
               {campoErro('largura')}
             </div>
           </div>
 
           <div style={styles.inputGroup}>
-            <label style={styles.label}>Preço por metro (R$) *</label>
-            <input name="precoMetro" type="number" inputMode="decimal" step="0.01" value={formData.precoMetro} onChange={handleChange} style={styles.input} />
+            <label htmlFor={idCampo('precoMetro')} style={styles.label}>Preço por metro (R$) *</label>
+            <input {...ligacao('precoMetro')} name="precoMetro" type="number" inputMode="decimal" step="0.01" value={formData.precoMetro} onChange={handleChange} style={styles.input} />
             {campoErro('precoMetro')}
           </div>
 
