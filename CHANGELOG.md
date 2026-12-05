@@ -12,7 +12,7 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 
 ## [Não lançado]
 
-## [1.0.0] - 2026-12-06
+## [1.0.0] - 2026-12-05
 
 MVP entregue: o revendedor cuida de clientes, conversas, retornos, negociações, catálogo, estoque em metros e pedidos num sistema só, publicado em https://connectcrmlr.com.br.
 
