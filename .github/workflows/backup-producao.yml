@@ -1,0 +1,98 @@
+# Backup diário do banco de produção (Neon).
+#
+# O repositório é PÚBLICO: os artefatos do Actions podem ser baixados por terceiros.
+# Por isso o dump é CRIPTOGRAFADO antes do upload (gpg, AES256) e só o arquivo .gpg sai do job.
+#
+# Secrets do repositório (Settings > Secrets and variables > Actions):
+#   DATABASE_URL_BACKUP  URL de conexão DIRETA do Neon (host sem "-pooler"), com sslmode=require
+#   BACKUP_PASSPHRASE    senha que criptografa o dump (guarde uma cópia fora do GitHub)
+# Nenhuma credencial fica neste arquivo. Como restaurar: database/README.md, "Backup de produção".
+name: Backup de produção
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 06:00 UTC = 03:00 em Brasília
+  workflow_dispatch: # execução manual, pela aba Actions
+
+permissions: {} # o job não usa o repositório nem o GITHUB_TOKEN
+
+jobs:
+  backup:
+    name: pg_dump criptografado
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Conferir os secrets
+        env:
+          DATABASE_URL_BACKUP: ${{ secrets.DATABASE_URL_BACKUP }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [ -n "$DATABASE_URL_BACKUP" ] || { echo "::error::O secret DATABASE_URL_BACKUP não está cadastrado."; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::O secret BACKUP_PASSPHRASE não está cadastrado."; exit 1; }
+
+      - name: Definir o nome do arquivo
+        id: nome
+        run: |
+          set -euo pipefail
+          DATA=$(date -u +%Y-%m-%d)
+          echo "arquivo=connect-crm-$DATA.dump" >> "$GITHUB_OUTPUT"
+          echo "artefato=backup-producao-$DATA" >> "$GITHUB_OUTPUT"
+
+      # pg_dump 17: o Neon é PostgreSQL 17. A URL entra por variável de ambiente (nunca na linha de comando),
+      # e --no-owner --no-acl deixam o dump restaurável em qualquer banco, com qualquer usuário.
+      - name: Gerar o dump (pg_dump 17, formato custom)
+        env:
+          DATABASE_URL_BACKUP: ${{ secrets.DATABASE_URL_BACKUP }}
+          ARQUIVO: ${{ steps.nome.outputs.arquivo }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e DATABASE_URL_BACKUP postgres:17 \
+            sh -c 'pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL_BACKUP"' > "$ARQUIVO"
+
+      # O job falha se o dump vier vazio ou sem dados de tabela.
+      - name: Conferir que o dump não está vazio
+        env:
+          ARQUIVO: ${{ steps.nome.outputs.arquivo }}
+        run: |
+          set -euo pipefail
+          [ -s "$ARQUIVO" ] || { echo "::error::O dump ficou vazio."; exit 1; }
+          TABELAS=$(docker run --rm -i postgres:17 pg_restore --list < "$ARQUIVO" | grep -c 'TABLE DATA' || true)
+          [ "$TABELAS" -ge 1 ] || { echo "::error::O dump não tem dados de nenhuma tabela."; exit 1; }
+          echo "Dump com $TABELAS tabelas de dados, $(wc -c < "$ARQUIVO") bytes."
+
+      # Só o .gpg sobe; o dump em texto claro é apagado antes do upload.
+      - name: Criptografar (gpg, AES256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          ARQUIVO: ${{ steps.nome.outputs.arquivo }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --compress-algo none --output "$ARQUIVO.gpg" "$ARQUIVO"
+          rm -f "$ARQUIVO"
+          [ -s "$ARQUIVO.gpg" ] || { echo "::error::O arquivo criptografado ficou vazio."; exit 1; }
+
+      # Prova que a senha cadastrada abre o arquivo e que o conteúdo ainda é um dump válido.
+      - name: Conferir que o arquivo criptografado abre
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          ARQUIVO: ${{ steps.nome.outputs.arquivo }}
+        run: |
+          set -euo pipefail
+          # Decifra para um arquivo temporário (e não por pipe), para o pg_restore ler o dump inteiro sem SIGPIPE.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --output "$ARQUIVO.verificacao" --decrypt "$ARQUIVO.gpg"
+          TABELAS=$(docker run --rm -i postgres:17 pg_restore --list < "$ARQUIVO.verificacao" | grep -c 'TABLE DATA' || true)
+          rm -f "$ARQUIVO.verificacao"
+          [ "$TABELAS" -ge 1 ] || { echo "::error::O arquivo criptografado não abre como um dump válido."; exit 1; }
+          echo "Arquivo criptografado confere: $TABELAS tabelas de dados."
+
+      - name: Guardar o backup (artefato, 14 dias)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.nome.outputs.artefato }}
+          path: ${{ steps.nome.outputs.arquivo }}.gpg
+          retention-days: 14
+          if-no-files-found: error

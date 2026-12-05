@@ -1,14 +1,15 @@
-# CI do Connect CRM: roda build e testes em todo PR e push para develop/main,
-# para que nada quebrado entre sem ninguem perceber.
+# CI do Connect CRM: build e testes em todo PR e push para develop, main e release/**,
+# para que nada quebrado entre sem ninguém perceber.
+# As correções da homologação vão por PR para a branch de release.
 name: CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'release/**']
   push:
-    branches: [develop, main]
+    branches: [develop, main, 'release/**']
 
-# Um push novo no mesmo PR/branch cancela a execucao anterior que ainda estiver rodando.
+# Um push novo no mesmo PR ou branch cancela a execução anterior que ainda estiver rodando.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -18,13 +19,14 @@ permissions:
   pull-requests: read # o paths-filter le a lista de arquivos alterados do PR
 
 jobs:
-  # Descobre quais pastas mudaram, para cada job rodar so quando precisar.
+  # Descobre quais pastas mudaram, para cada job rodar só quando precisar.
   mudancas:
     name: Detectar mudancas
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filtro.outputs.backend }}
       frontend: ${{ steps.filtro.outputs.frontend }}
+      sistema: ${{ steps.filtro.outputs.sistema }}
       frontend_pronto: ${{ steps.front.outputs.pronto }}
     steps:
       - uses: actions/checkout@v7
@@ -41,9 +43,15 @@ jobs:
             frontend:
               - 'frontend/**'
               - '.github/workflows/ci.yml'
+            sistema:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'database/**'
+              - 'e2e/**'
+              - 'docker-compose.yml'
+              - '.github/workflows/ci.yml'
 
-      # O job do front so entra depois do merge do PR do front-end:
-      # enquanto nao existir frontend/package.json, ele fica desligado.
+      # Sem frontend/package.json, o job do front-end fica desligado.
       - name: Verificar se o front-end ja existe
         id: front
         run: |
@@ -61,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Banco descartavel so para os testes. Os valores precisam bater com o database/.env abaixo.
+    # Banco descartável, só para os testes. Os valores precisam bater com o database/.env abaixo.
     services:
       postgres:
         image: postgres:17
@@ -90,8 +98,8 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      # O application.yaml le as credenciais de ../database/.env (mesmo arquivo do Docker).
-      # Valores fixos de teste: nao e senha real, o banco e descartado no fim do job.
+      # O application.yaml lê as credenciais de ../database/.env (mesmo arquivo do Docker).
+      # Valores fixos de teste: não é senha real, o banco é descartado no fim do job.
       - name: Criar database/.env de teste
         run: |
           cat > database/.env <<'EOF'
@@ -99,10 +107,15 @@ jobs:
           POSTGRES_USER=connectcrm
           POSTGRES_PASSWORD=connectcrm_ci
           POSTGRES_PORT=5432
+          JWT_SECRET=chave_de_teste_do_ci_com_mais_de_32_caracteres
           EOF
 
+      # A JVM do runner roda em UTC; o sistema e o banco usam America/Sao_Paulo (AGENTS 4).
+      # Sem isso, as datas das consultas por período saem deslocadas em 3 horas.
       - name: Rodar testes (./mvnw test)
         working-directory: backend
+        env:
+          TZ: America/Sao_Paulo
         run: |
           chmod +x mvnw
           ./mvnw -B test
@@ -115,6 +128,21 @@ jobs:
           path: backend/target/surefire-reports/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Garante que o Dockerfile do back-end continua construindo (deploy).
+  # Só monta a imagem; nada é publicado.
+  docker-backend:
+    name: Back-end (imagem Docker)
+    needs: mudancas
+    if: needs.mudancas.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir a imagem (docker build)
+        run: docker build -t connect-crm-backend:ci backend
 
   frontend:
     name: Front-end (lint e build)
@@ -144,3 +172,101 @@ jobs:
 
       - name: Build (npm run build)
         run: npm run build
+
+  # Teste de sistema (ponta a ponta): sobe banco, API e front com o docker-compose.yml da raiz,
+  # num ambiente descartável do runner, e roda o Playwright da pasta e2e/ contra o front.
+  # Sem segredo real: a senha do banco e a chave do JWT são geradas no próprio job.
+  # O banco nasce só com as migrations V1 a V3 (sem dados de demonstração): o teste cria os próprios dados.
+  sistema:
+    name: Sistema (E2E)
+    needs: mudancas
+    if: needs.mudancas.outputs.sistema == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://localhost:8088
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # O arquivo de variáveis do Compose fica fora do repositório (diretório temporário do runner).
+      # ::add-mask:: esconde os valores nos logs do GitHub.
+      - name: Gerar as variáveis do ambiente descartável
+        run: |
+          senha_banco="$(openssl rand -hex 16)"
+          chave_jwt="$(openssl rand -hex 32)"
+          echo "::add-mask::$senha_banco"
+          echo "::add-mask::$chave_jwt"
+          {
+            echo "POSTGRES_DB=connect_crm"
+            echo "POSTGRES_USER=connectcrm"
+            echo "POSTGRES_PASSWORD=$senha_banco"
+            echo "JWT_SECRET=$chave_jwt"
+            echo "WEB_PORT=8088"
+            echo "API_PORT=8180"
+          } > "$RUNNER_TEMP/compose.env"
+          echo "COMPOSE_ENV=$RUNNER_TEMP/compose.env" >> "$GITHUB_ENV"
+
+      # O --wait espera os 3 serviços (db, api e web) ficarem "healthy" antes de rodar o teste.
+      - name: Subir o sistema com o Docker Compose
+        run: docker compose --env-file "$COMPOSE_ENV" up -d --build --wait --wait-timeout 300
+
+      # A senha de desenvolvimento do usuário inicial está no comentário da migration V2.
+      # É lida aqui, em tempo de execução, para nunca ficar escrita neste YAML.
+      - name: Ler a senha do usuário de desenvolvimento (migration V2)
+        run: |
+          senha="$(grep -o 'Senha inicial "[^"]*"' backend/src/main/resources/db/migration/V2__seed_inicial.sql | sed -E 's/Senha inicial "(.*)"/\1/')"
+          if [ -z "$senha" ]; then
+            echo "Senha de desenvolvimento não encontrada no comentário da V2__seed_inicial.sql."
+            exit 1
+          fi
+          echo "::add-mask::$senha"
+          echo "E2E_SENHA=$senha" >> "$GITHUB_ENV"
+
+      - name: Configurar Node 24 com cache do npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Instalar dependências do e2e (npm ci)
+        working-directory: e2e
+        run: npm ci
+
+      - name: Instalar o Chromium do Playwright
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Rodar o teste de sistema (Playwright)
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Guardar o relatório do Playwright (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Guardar os logs do Compose (se falhar)
+        if: failure()
+        run: docker compose --env-file "$COMPOSE_ENV" logs --no-color > "$RUNNER_TEMP/compose.log" 2>&1 || true
+
+      - name: Publicar os logs do Compose (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compose-logs
+          path: ${{ runner.temp }}/compose.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Derruba o ambiente passando ou falhando: contêineres, rede, volume do banco e imagens locais.
+      - name: Derrubar o Docker Compose
+        if: always()
+        run: docker compose --env-file "$COMPOSE_ENV" down -v --rmi local || true

@@ -1,0 +1,248 @@
+/* Menu lateral (DESIGN 6.1): índigo, ourela sob a logo e item ativo com marquinha vinho. */
+.lateral {
+  width: 240px;
+  flex: none;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 0 16px;
+  background: var(--indigo);
+  color: var(--linho);
+}
+
+.lateral-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 22px 18px;
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 23px;
+}
+.lateral-marca svg {
+  flex: none;
+}
+.lateral-marca em {
+  font-style: normal;
+  color: var(--indigo-claro);
+}
+
+.lateral-ourela {
+  margin: 0 22px 18px;
+}
+
+.lateral-menu {
+  display: grid;
+  gap: 2px;
+  padding: 0 10px;
+  align-content: start;
+}
+
+.lateral-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: var(--raio-botao);
+  color: rgb(239 233 223 / 0.82);
+  font-size: 15px;
+  text-decoration: none;
+}
+.lateral-item:hover {
+  background: rgb(239 233 223 / 0.07);
+  color: var(--linho);
+}
+.lateral-item--ativo,
+.lateral-item--ativo:hover {
+  background: rgb(239 233 223 / 0.11);
+  color: #fff;
+  font-weight: 600;
+}
+/* Marquinha vinho colada na borda esquerda do menu */
+.lateral-item--ativo::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--vinho);
+  border-radius: 0 2px 2px 0;
+}
+.lateral-icone {
+  flex: none;
+}
+
+.lateral-rodape {
+  margin-top: auto;
+  padding: 14px 22px 0;
+  border-top: 1px dashed rgb(239 233 223 / 0.22);
+}
+.lateral-empresa {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--indigo-claro);
+}
+.lateral-sair,
+.lateral-recolher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--indigo-claro);
+  font-size: 15px;
+  cursor: pointer;
+}
+.lateral-sair:hover,
+.lateral-recolher:hover {
+  color: var(--linho);
+}
+
+.lateral-item:focus-visible,
+.lateral-sair:focus-visible,
+.lateral-recolher:focus-visible {
+  outline: 2px solid var(--indigo-claro);
+  outline-offset: 2px;
+}
+
+/* Recolher o menu só existe no computador (a partir de 1024 px); no tablet o menu já é só de ícones */
+@media (max-width: 1023px) {
+  .lateral-recolher {
+    display: none;
+  }
+}
+
+/* Computador (1024 px ou mais) com o menu recolhido: só os ícones, igual ao tablet (72 px). O nome de cada item fica
+   no aria-label e no title. A escolha é guardada no localStorage pelo Sidebar.jsx. */
+@media (min-width: 1024px) {
+  .lateral--recolhida {
+    width: 72px;
+    padding: 16px 0 12px;
+  }
+  .lateral--recolhida .lateral-marca {
+    justify-content: center;
+    padding: 0 0 14px;
+  }
+  .lateral--recolhida .lateral-marca span {
+    display: none;
+  }
+  .lateral--recolhida .lateral-ourela {
+    margin: 0 16px 14px;
+  }
+  .lateral--recolhida .lateral-item {
+    justify-content: center;
+    min-height: 48px;
+    padding: 0;
+  }
+  .lateral--recolhida .lateral-rotulo,
+  .lateral--recolhida .lateral-sair-rotulo,
+  .lateral--recolhida .lateral-recolher-rotulo,
+  .lateral--recolhida .lateral-empresa {
+    display: none;
+  }
+  .lateral--recolhida .lateral-rodape {
+    padding: 12px 0 0;
+  }
+  .lateral--recolhida .lateral-sair,
+  .lateral--recolhida .lateral-recolher {
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+/* Fundo escuro da gaveta: só existe no celular */
+.lateral-fundo {
+  display: none;
+}
+
+/* Tablet (640 a 1023 px): menu de 72 px só com ícones; o texto fica no aria-label e no title (DESIGN 6.4.1) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .lateral {
+    width: 72px;
+    padding: 16px 0 12px;
+  }
+  .lateral-marca {
+    justify-content: center;
+    padding: 0 0 14px;
+  }
+  .lateral-marca span {
+    display: none;
+  }
+  .lateral-ourela {
+    margin: 0 16px 14px;
+  }
+  .lateral-item {
+    justify-content: center;
+    min-height: 48px;
+    padding: 0;
+  }
+  .lateral-rotulo,
+  .lateral-sair-rotulo,
+  .lateral-empresa {
+    display: none;
+  }
+  .lateral-rodape {
+    padding: 12px 0 0;
+  }
+  .lateral-sair {
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+/* Celular (até 639 px): o menu vira gaveta de 260 px por cima do conteúdo, aberta pelo ☰ da barra superior */
+@media (max-width: 639px) {
+  .lateral {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    height: auto;
+    z-index: 60;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .lateral--aberta {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+  .lateral-fundo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgb(31 47 88 / 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .lateral-fundo--aberto {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease;
+  }
+  .lateral-item,
+  .lateral-sair {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lateral,
+  .lateral-fundo {
+    transition: none;
+  }
+}

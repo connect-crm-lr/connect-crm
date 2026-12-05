@@ -11,7 +11,7 @@ Este guia explica como a equipe trabalha no repositório: branches, commits, lab
 | `main` | Só versões fechadas. Cada versão recebe uma tag (`v0.1.0`, `v0.2.0`...). Ninguém commita direto. |
 | `develop` | Branch de integração. Todo PR vai para ela. Ninguém commita direto. |
 | `tipo/descricao-curta` | Uma branch por issue, criada a partir da `develop` atualizada. |
-| `release/vX.Y.Z` | Criada no fechamento de uma versão. Só recebe correções. |
+| `release/vX.Y.Z` | Criada no fechamento de uma versão. Só recebe correções, por PR. Passo a passo em [docs/processo-release.md](docs/processo-release.md). |
 | `hotfix/descricao-curta` | Correção urgente de algo que já está na `main`. |
 
 As branches `main` e `develop` são protegidas: não aceitam push direto, force push nem exclusão, e só recebem código por PR aprovado.
@@ -105,7 +105,7 @@ Em **implementação nova** ou configuração inicial, nenhuma label de manuten�
    git merge develop
 ```
 
-2. **Abra o PR sempre para a `develop`** (exceto `release/` e `hotfix/`).
+2. **Abra o PR sempre para a `develop`** (exceto `release/` e `hotfix/`). Correção de homologação durante uma release vai para a `release/vX.Y.Z`.
 3. **Preencha o template inteiro**: descrição, `Closes #número`, tipo de mudança, tipo de manutenção, como testar e checklist.
 4. **Na lateral:** milestone da versão, label de prioridade e um revisor.
 5. **O CI precisa estar verde** (build, testes e lint). PR com CI vermelho não é mergeado.
@@ -158,3 +158,50 @@ Uma issue só é fechada quando:
 | `git ...` | qualquer pasta do repositório |
 
 Para subir o ambiente do zero, veja o [README](README.md).
+
+---
+
+## 8. Como comentar o código
+
+O comentário explica o **porquê**: a regra de negócio ou a decisão técnica que o código sozinho não mostra. O que o código já diz não precisa de comentário.
+
+**Fica:**
+
+- regra de negócio e validação, citando o RF, RD ou a regra do `AGENTS.md` quando houver;
+- decisão técnica que não é óbvia (trava no estoque, transação, configuração do Hikari, CORS, JWT, Actuator);
+- os marcadores de padrão de projeto (`// Padrão Factory Method: ...`), exigidos pelo `AGENTS.md` (seção 8.1);
+- aviso de segurança ou de comportamento inesperado.
+
+**Sai:**
+
+- comentário que só repete o código;
+- código comentado (o histórico fica no Git);
+- histórico e datas ("Etapa 6", "antes era assim", "corrigido em ...", número de issue);
+- TODO ou FIXME já resolvido;
+- qualquer menção a ferramenta de geração de código.
+
+**Estilo:** português, frases curtas, o porquê em 1 ou 2 linhas. Javadoc só em método público de service com regra de negócio relevante; no resto, `//`.
+
+### Exemplos de comentário que fica
+
+```java
+// Trava as linhas do pedido (SELECT ... FOR UPDATE): o segundo pedido espera e lê o saldo já
+// descontado, então dois pedidos não vendem o mesmo metro (regra 6.1).
+```
+
+```yaml
+# Sem conexões ociosas guardadas (minimum-idle 0), o Neon consegue dormir com a API ligada.
+minimum-idle: 0
+```
+
+### Exemplos de comentário que sai
+
+```java
+// salva o cliente
+clienteRepository.save(cliente);
+```
+
+```jsx
+{/* Cabeçalho */}
+<div style={styles.header}>
+```

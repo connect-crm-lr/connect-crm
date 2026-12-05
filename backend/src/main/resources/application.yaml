@@ -8,11 +8,27 @@ spring:
       - optional:file:../database/.env[.properties]
       - optional:file:./database/.env[.properties]
 
+  # Usuário da aplicação: só lê e grava dados (database/scripts/criar-usuario-app.sql).
+  # Sem SPRING_DATASOURCE_USERNAME/PASSWORD, usa o dono do banco.
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB}
-    username: ${POSTGRES_USER}
-    password: ${POSTGRES_PASSWORD}
+    # POSTGRES_HOST: endereço do banco no servidor (local: localhost). Ver docs/deploy.md.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
+    # Pool pequeno para o plano grátis (Render 512 MB + Neon que dorme após 5 min sem conexão):
+    # sem conexões ociosas guardadas (minimum-idle 0), o Neon consegue dormir com a API ligada.
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000 # 60 s, em milissegundos
 
+  # Migrations: precisam do dono do banco, que pode criar e alterar tabelas.
+  # Sem SPRING_FLYWAY_USER/PASSWORD, usa o mesmo usuário do datasource.
+  flyway:
+    user: ${SPRING_FLYWAY_USER:${spring.datasource.username}}
+    password: ${SPRING_FLYWAY_PASSWORD:${spring.datasource.password}}
+
+  # O Hibernate nunca cria nem altera tabelas (validate): quem faz isso é o Flyway.
   jpa:
     open-in-view: false
     hibernate:
@@ -23,4 +39,39 @@ spring:
           time_zone: America/Sao_Paulo
 
 server:
-  port: 8080
+  # Serviços de hospedagem costumam informar a porta na variável PORT.
+  port: ${PORT:8080}
+
+# Actuator: só estes endpoints ficam expostos. Sem token, só o GET /actuator/health (SecurityConfig),
+# que mostra apenas o status; os componentes (db, diskSpace) aparecem para usuário autenticado.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-components: when-authorized
+      # Grupo liveness (GET /actuator/health/liveness): só o indicador "ping" (JVM de pé), NÃO consulta o banco,
+      # então o Render pode verificá-lo sem acordar o Neon. SecurityConfig libera só essa rota, sem token.
+      probes:
+        enabled: false
+      group:
+        liveness:
+          include: ping
+
+# Cada linha de log de uma requisição leva o ID dela (RequestIdFilter).
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+# Origens que podem chamar a API (o front em dev roda no Vite, porta 5173).
+# Para mais de uma, separar por vírgula na variável CORS_ALLOWED_ORIGINS.
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  # Chave que assina o token JWT. Vem do database/.env (JWT_SECRET), nunca fixa no código.
+  # Precisa ter pelo menos 32 caracteres (256 bits, exigência do HS256).
+  jwt:
+    secret: ${JWT_SECRET}
+    expiracao-horas: ${JWT_EXPIRACAO_HORAS:8}

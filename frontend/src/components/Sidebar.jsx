@@ -1,20 +1,65 @@
+import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Users, 
-  Filter, 
-  BookOpen, 
-  Package, 
-  FilePlus, 
-  History, 
-  LogOut 
+import { useAuth } from '../hooks/useAuth';
+import {
+  LayoutDashboard,
+  Users,
+  Filter,
+  BookOpen,
+  Package,
+  FilePlus,
+  History,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
-export default function Sidebar() {
-  const navigate = useNavigate();
+import LogoConnect from './LogoConnect';
+import { useConfirmacao } from './useConfirmacao';
+import './Sidebar.css';
 
-  const handleLogout = () => {
-    // Futuramente, aqui será limpo o token de sessão
+// No computador o menu pode ficar recolhido (só ícones); a escolha é lembrada entre visitas.
+// O localStorage pode estar indisponível (navegação privada, site bloqueado): então não guarda e usa o menu aberto.
+const CHAVE_MENU_RECOLHIDO = 'connect-crm:menu-recolhido';
+
+function lerMenuRecolhido() {
+  try {
+    return localStorage.getItem(CHAVE_MENU_RECOLHIDO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function gravarMenuRecolhido(recolhido) {
+  try {
+    localStorage.setItem(CHAVE_MENU_RECOLHIDO, recolhido ? '1' : '0');
+  } catch {
+    // sem armazenamento: a escolha vale só até recarregar a página
+  }
+}
+
+// "aberto" e "onFechar" controlam a gaveta do celular (o estado fica no MainLayout).
+export default function Sidebar({ aberto = false, onFechar = () => {} }) {
+  const navigate = useNavigate();
+  const { sair } = useAuth();
+  const { confirmar, dialogo } = useConfirmacao();
+  const [recolhido, setRecolhido] = useState(lerMenuRecolhido);
+
+  const alternarMenu = () => {
+    const novo = !recolhido;
+    setRecolhido(novo);
+    gravarMenuRecolhido(novo);
+  };
+
+  // Sair pede confirmação (caixa do sistema, não destrutiva). Cancelar, Esc ou clique fora mantêm a sessão.
+  const handleLogout = async () => {
+    const confirmado = await confirmar({
+      titulo: 'Sair do sistema?',
+      mensagem: 'Você vai precisar entrar de novo para continuar.',
+      rotuloConfirmar: 'Sair',
+    });
+    if (!confirmado) return;
+    sair();
     navigate('/login');
   };
 
@@ -26,132 +71,61 @@ export default function Sidebar() {
     { path: '/estoque', label: 'Estoque', icon: Package },
     { path: '/novo-pedido', label: 'Novo Pedido', icon: FilePlus },
     { path: '/historico-vendas', label: 'Histórico de Vendas', icon: History },
-    // A tela "Usuários" foi omitida conforme a regra do MVP
   ];
 
   return (
-    <aside style={styles.sidebar}>
-      {/* Cabeçalho da Sidebar */}
-      <div style={styles.header}>
-        <div style={styles.logoBox}>
-          <span style={styles.logoText}>C</span>
-        </div>
-        <span style={styles.brandName}>Connect CRM</span>
+    <>
+    {/* Fundo escuro da gaveta (só no celular): clicar nele fecha o menu */}
+    <div className={`lateral-fundo${aberto ? ' lateral-fundo--aberto' : ''}`} onClick={onFechar} aria-hidden="true" />
+    <aside id="menu-lateral" className={`lateral${aberto ? ' lateral--aberta' : ''}${recolhido ? ' lateral--recolhida' : ''}`}>
+      <div className="lateral-marca">
+        <LogoConnect tamanho={44} />
+        <span>Connect <em>CRM</em></span>
       </div>
+      <div className="ourela lateral-ourela" aria-hidden="true" />
 
-      {/* Navegação */}
-      <nav style={styles.nav}>
+      <nav className="lateral-menu" aria-label="Menu principal">
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
-            style={({ isActive }) => ({
-              ...styles.navItem,
-              ...(isActive ? styles.navItemActive : {}),
-            })}
+            onClick={onFechar}
+            aria-label={item.label}
+            title={item.label}
+            className={({ isActive }) => `lateral-item${isActive ? ' lateral-item--ativo' : ''}`}
           >
-            <item.icon size={20} style={styles.icon} />
-            {item.label}
+            <item.icon size={19} className="lateral-icone" />
+            <span className="lateral-rotulo">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
-      {/* Rodapé da Sidebar */}
-      <div style={styles.footer}>
-        <p style={styles.companyName}>LR REPRESENTAÇÕES</p>
-        <button onClick={handleLogout} style={styles.logoutButton}>
-          <LogOut size={18} style={styles.icon} />
-          Sair
+      <div className="lateral-rodape">
+        <p className="lateral-empresa">LR Representações</p>
+        {/* Só aparece a partir de 1024 px (Sidebar.css) */}
+        <button
+          type="button"
+          onClick={alternarMenu}
+          className="lateral-recolher"
+          aria-expanded={!recolhido}
+          aria-controls="menu-lateral"
+          aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+          title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+        >
+          {/* Ícone do painel lateral: PanelLeftClose recolhe o menu e PanelLeftOpen expande (o Sair usa LogOut) */}
+          {recolhido
+            ? <PanelLeftOpen size={17} className="lateral-icone" />
+            : <PanelLeftClose size={17} className="lateral-icone" />}
+          <span className="lateral-recolher-rotulo">{recolhido ? 'Expandir menu' : 'Recolher menu'}</span>
+        </button>
+        <button onClick={handleLogout} className="lateral-sair" aria-label="Sair" title="Sair">
+          <LogOut size={17} className="lateral-icone" />
+          <span className="lateral-sair-rotulo">Sair</span>
         </button>
       </div>
     </aside>
+    {/* A caixa fica fora do menu; a classe aplica a "folha de baixo" no celular (responsivo.css) */}
+    {dialogo && <div className="confirmacao-lateral">{dialogo}</div>}
+    </>
   );
 }
-
-// Estilos in-line da Sidebar
-const styles = {
-  sidebar: {
-    width: '250px',
-    backgroundColor: '#312E81', // Azul escuro do protótipo
-    color: '#D1D5DB', // Cor do texto inativo (cinzento claro)
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100vh',
-    position: 'sticky',
-    top: 0,
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.75rem',
-    padding: '1.5rem',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-  },
-  logoBox: {
-    width: '32px',
-    height: '32px',
-    backgroundColor: '#4F46E5', // Azul principal mais claro
-    borderRadius: '8px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: '1rem',
-  },
-  brandName: {
-    color: 'white',
-    fontWeight: '600',
-    fontSize: '1.125rem',
-  },
-  nav: {
-    flex: 1,
-    padding: '1rem 0',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.25rem',
-  },
-  navItem: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.75rem',
-    padding: '0.75rem 1.5rem',
-    textDecoration: 'none',
-    color: '#D1D5DB', // Cinzento claro
-    fontSize: '0.875rem',
-    fontWeight: '500',
-    transition: 'all 0.2s',
-  },
-  navItemActive: {
-    backgroundColor: '#4F46E5', // Fundo azul quando ativo
-    color: 'white',
-    borderLeft: '4px solid white', // Destaque na borda esquerda
-  },
-  icon: {
-    minWidth: '20px',
-  },
-  footer: {
-    padding: '1.5rem',
-    borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-  },
-  companyName: {
-    fontSize: '0.75rem',
-    color: '#9CA3AF',
-    marginBottom: '0.75rem',
-    letterSpacing: '0.05em',
-  },
-  logoutButton: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.75rem',
-    background: 'none',
-    border: 'none',
-    color: '#D1D5DB',
-    cursor: 'pointer',
-    padding: 0,
-    fontSize: '0.875rem',
-    fontWeight: '500',
-  },
-};  
