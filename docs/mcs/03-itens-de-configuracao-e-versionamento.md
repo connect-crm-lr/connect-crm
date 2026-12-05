@@ -3,12 +3,12 @@
 **Projeto:** Connect CRM — LR Representações  
 **Disciplina:** Manutenção e Configuração de Software (MCS)  
 **Responsável:** João Pedro Carvalho Abdala  
-**Versão de referência:** branch `release/v1.0.0` (commit `78b0427`), que dará origem à tag `v1.0.0`  
-**Data de consulta ao repositório:** 05/12/2026
+**Versão de referência:** tag `v1.0.0` (commit `bc8fff6`, na `main`)  
+**Data de consulta ao repositório:** 05/12/2026 (números de commits e PRs medidos na `release/v1.0.0`, commit `78b0427`)
 
 ## 1. Resumo
 
-O Connect CRM é versionado em Git, no GitHub, como um monorepo que segue o Git Flow. As branches `main`, `develop` e `release/v1.0.0` são protegidas por um ruleset que exige PR com 1 aprovação, os 4 checks do CI e merge commit. A única baseline publicada até agora é a tag `v0.1.0` (03/11/2026); a `v1.0.0` sai da `release/v1.0.0`, criada em 04/12/2026.
+O Connect CRM é versionado em Git, no GitHub, como um monorepo que segue o Git Flow. As branches `main`, `develop` e `release/v1.0.0` são protegidas por um ruleset que exige PR com 1 aprovação, os 4 checks do CI e merge commit. O projeto tem duas baselines: a tag `v0.1.0` (03/11/2026) e a tag anotada `v1.0.0` (05/12/2026), o MVP.
 
 ## 2. Itens de configuração
 
@@ -73,7 +73,7 @@ Os 4 commits fora do padrão da `atividade-k8s` nunca entraram nas branches prot
 O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), conforme o [CHANGELOG.md](../../CHANGELOG.md).
 
 - `MAIOR.MENOR.CORREÇÃO`; enquanto começa com 0, o sistema está em desenvolvimento.
-- A `v1.0.0` é o MVP. O CHANGELOG já tem a seção `[1.0.0] - 2026-12-06`, com os PRs separados em *Adicionado*, *Alterado*, *Corrigido* e *Segurança*.
+- A `v1.0.0` é o MVP. O CHANGELOG tem a seção `[1.0.0] - 2026-12-05` (data ajustada no PR #131), com os PRs separados em *Adicionado*, *Alterado*, *Corrigido* e *Segurança*.
 - As milestones `v0.2.0`, `v0.3.0` e `v0.4.0` foram entregues na `develop`, mas não receberam tag. Elas continuam abertas no GitHub.
 - O `backend/pom.xml` ainda declara a versão `0.0.1-SNAPSHOT`, que não acompanha as tags.
 
@@ -82,9 +82,9 @@ O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) e o
 | Versão | Situação | Evidência |
 |---|---|---|
 | `v0.1.0` | Tag no merge do PR #56 na `main` (03/11/2026), com release publicada no GitHub | `git show v0.1.0`; aba *Releases* |
-| `v1.0.0` | `release/v1.0.0` criada em 04/12/2026 a partir da `develop`, logo depois do PR #128, que registrou a versão 1.0.0 no CHANGELOG; merge na `main` e tag previstos para 06/12/2026 | [processo-release.md](../processo-release.md) |
+| `v1.0.0` | Tag anotada (*v1.0.0 — MVP*, criada por Gabriel Carvalho em 05/12/2026) no merge do PR #132, que levou a `release/v1.0.0` para a `main`. A release foi criada em 04/12 a partir da `develop`, logo depois do PR #128 | `git show v1.0.0`; [PR #132](https://github.com/connect-crm-lr/connect-crm/pull/132) |
 
-A `v0.1.0` é uma tag leve (`git cat-file -t v0.1.0` retorna `commit`). O [processo-release.md](../processo-release.md), seção 6, pede tag anotada (`git tag -a`) para a `v1.0.0`, porque ela guarda autor, data e mensagem.
+A `v0.1.0` é uma tag leve (`git cat-file -t v0.1.0` retorna `commit`). A `v1.0.0` já seguiu o [processo-release.md](../processo-release.md), seção 6: é anotada (`git cat-file -t v1.0.0` retorna `tag`) e guarda autor, data e mensagem. A `v1.0.0` ainda não tem release publicada na aba *Releases* do GitHub, que o processo marca como opcional.
 
 ## 7. Proteção das branches
 
@@ -115,11 +115,12 @@ O banco muda só por migrations numeradas do Flyway, e o Hibernate roda com `ddl
 
 | Pendência | Ação |
 |---|---|
-| Tag `v1.0.0` | Criar anotada no merge da release na `main` (06/12) |
+| PR da `release/v1.0.0` de volta para a `develop` | Falta trazer 1 commit (`702001c`, data do CHANGELOG) e depois apagar a branch de release ([processo-release.md](../processo-release.md), seção 7) |
+| Release `v1.0.0` na aba *Releases* | Publicar com a seção `[1.0.0]` do CHANGELOG (opcional) |
 | Milestones `v0.2.0` a `v0.4.0` abertas | Fechar e registrar que não tiveram tag |
 | Versão do `pom.xml` | Ajustar para `1.0.0` |
 | ERS fora do Git | Exportar em PDF para `docs/` |
-| Branches fora do fluxo | Apagar a `joaoabdala05-patch-1` e a `docs/manual-usuario-readme`; manter as de atividade de outras matérias com aviso no README |
+| Branches fora do fluxo | Apagar a `joaoabdala05-patch-1`, a `docs/manual-usuario-readme` e as já mergeadas (`docs/ihc-maria-eduarda`, `docs/mcs-joao`, `fix/data-changelog-v1.0.0`); manter as de atividade de outras matérias com aviso no README |
 | Autor com 3 nomes (`João Abdala`, `João Pedro Abdala`, `joaoabdala05`) | Criar `.mailmap` |
 
 ## 10. Referências
