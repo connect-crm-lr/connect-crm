@@ -5,6 +5,7 @@ import br.com.lrrepresentacoes.connectcrm.dto.TecidoResponse;
 import br.com.lrrepresentacoes.connectcrm.exception.RecursoNaoEncontradoException;
 import br.com.lrrepresentacoes.connectcrm.exception.RegraNegocioException;
 import br.com.lrrepresentacoes.connectcrm.model.Tecido;
+import br.com.lrrepresentacoes.connectcrm.repository.TecidoFotoRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.TecidoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +34,9 @@ class TecidoServiceTest {
 
     @Mock
     private TecidoRepository tecidoRepository;
+
+    @Mock
+    private TecidoFotoRepository tecidoFotoRepository;
 
     @InjectMocks
     private TecidoService tecidoService;

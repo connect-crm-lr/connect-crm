@@ -47,6 +47,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // Liveness: só diz se a JVM está de pé, sem consultar o banco (Render, plano grátis com Neon).
                         .requestMatchers(HttpMethod.GET, "/actuator/health/liveness").permitAll()
+                        // Foto do tecido: o <img> do navegador não envia o token. Só o GET é público; enviar e remover exigem login.
+                        .requestMatchers(HttpMethod.GET, "/tecidos/*/foto").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(jwt -> jwt
                         .jwt(Customizer.withDefaults())
