@@ -15,7 +15,7 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 ### Adicionado
 - Foto do tecido enviada pelo sistema, guardada no banco (tabela `tecido_foto`, migration V4): `POST /tecidos/{id}/foto` (multipart, campo `arquivo`), `GET /tecidos/{id}/foto` (público, com cache de 1 dia) e `DELETE /tecidos/{id}/foto`. Aceita JPEG, PNG e WebP de até 2 MB, reconhecidos pelos bytes do arquivo. O tecido passa a trazer `fotoAtualizadaEm` ([#136](https://github.com/connect-crm-lr/connect-crm/issues/136)).
 
-## [1.0.0] - 2026-12-06
+## [1.0.0] - 2026-12-05
 
 MVP entregue: o revendedor cuida de clientes, conversas, retornos, negociações, catálogo, estoque em metros e pedidos num sistema só, publicado em https://connectcrmlr.com.br.
 
