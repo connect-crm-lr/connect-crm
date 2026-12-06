@@ -69,7 +69,7 @@ Para sair, clique em **Sair**, no pé do menu.
 
 | Quadro | O que mostra |
 |---|---|
-| **Vendas do mês** | soma dos pedidos do mês. Pedidos cancelados não entram |
+| **Vendas do mês** | soma dos pedidos do mês. Pedidos cancelados não entram. Abaixo do total, duas linhas mostram como esse valor se divide: **Recebido** (em verde, pedidos já pagos) e **A receber** (em amarelo-escuro, pedidos em aberto, ainda não pagos). Recebido + A receber = Vendas do mês |
 | **Pedidos no mês** | quantos pedidos foram feitos no mês |
 | **Pendências de hoje** | retornos marcados para hoje ou atrasados |
 | **Estoque baixo** | quantas combinações de tecido e cor têm menos de 20 m |

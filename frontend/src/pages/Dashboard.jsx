@@ -104,6 +104,13 @@ export default function Dashboard() {
               <span style={styles.celulaRotulo}>Vendas do mês</span>
               <span className="numero" style={styles.celulaNumero}>{formatarDinheiro(dados.vendasMes)}</span>
               <span style={styles.celulaLegenda}>{mesReferencia}</span>
+              {/* vendasMes = recebidoMes (pedidos pagos) + aReceberMes (pedidos em aberto); cancelados ficam fora */}
+              <span style={{ ...styles.celulaLinha, color: 'var(--musgo)' }}>
+                Recebido: <span className="numero">{formatarDinheiro(dados.recebidoMes)}</span>
+              </span>
+              <span style={{ ...styles.celulaLinha, color: 'var(--ocre-texto)' }}>
+                A receber: <span className="numero">{formatarDinheiro(dados.aReceberMes)}</span>
+              </span>
             </div>
             <div style={styles.celula}>
               <span style={styles.celulaRotulo}>Pedidos no mês</span>
@@ -236,6 +243,7 @@ const styles = {
   celula: { display: 'flex', flexDirection: 'column', gap: '0.25rem', padding: '1.125rem 1.25rem', backgroundColor: 'var(--papel)' },
   celulaRotulo: { fontSize: '0.875rem', fontWeight: '600', color: 'var(--texto-suave)' },
   celulaNumero: { fontSize: '1.75rem', fontWeight: '600', color: 'var(--indigo)', lineHeight: 1.2 },
+  celulaLinha: { fontSize: '0.9375rem', fontWeight: '600', lineHeight: 1.4 },
   celulaLegenda: { fontSize: '0.8125rem', color: 'var(--texto-suave)' },
 
   colunas: { display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'flex-start' },
