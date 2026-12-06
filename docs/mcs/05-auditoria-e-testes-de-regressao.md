@@ -8,7 +8,7 @@
 
 ## 1. Resumo
 
-A `release/v1.0.0` está organizada, padronizada e pronta para manutenção. A primeira rodada da auditoria (01/12) encontrou 23 não conformidades, 2 delas graves. Na segunda rodada (05/12), 8 estavam resolvidas, incluindo as 2 graves: o CI passou a ser obrigatório e a tag anotada `v1.0.0` foi criada na `main`. Restam 15 abertas ou parciais, 8 médias e 7 leves, nenhuma bloqueante. A suíte de regressão roda em 4 checks obrigatórios do CI e já pegou um defeito real antes do merge (seção 6).
+A `release/v1.0.0` está organizada, padronizada e pronta para manutenção. A primeira rodada da auditoria (01/12) encontrou 23 não conformidades, 2 delas graves. Na segunda rodada (05/12), 8 estavam resolvidas, incluindo as 2 graves: o CI passou a ser obrigatório e a tag anotada `v1.0.0` foi criada na `main`. Restam 14 abertas ou parciais, 7 médias e 7 leves, nenhuma bloqueante, e a NC-11 ficou registrada como lição. A suíte de regressão roda em 4 checks obrigatórios do CI e já pegou um defeito real antes do merge (seção 6).
 
 ## 2. Preparação
 
