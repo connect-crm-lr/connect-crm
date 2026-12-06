@@ -124,6 +124,7 @@ Cada operação roda num método `@Transactional`: tudo é gravado, ou nada é g
 - Cada tecido + cor aparece **uma vez** por pedido. Ao adicionar um item que já está na lista, somar a metragem na linha existente.
 - **"Pedido em aberto" = pedido não pago** (`status = EM_ABERTO`). A tarja e o alerta da ficha do cliente são calculados por consulta.
 - Pedidos `CANCELADO` ficam fora de vendas do mês, histórico de vendas e da tarja "Pedido em aberto".
+- **Vendas do mês** (Dashboard) = soma dos pedidos `PAGO` e `EM_ABERTO` com `data_pedido` no mês atual (do dia 1 às 00:00 até o dia 1 do mês seguinte, no fuso de São Paulo). Ela se divide em **Recebido** (soma dos `PAGO`) e **A receber** (soma dos `EM_ABERTO`): Recebido + A receber = Vendas do mês, e os três ficam sem os `CANCELADO`. Os três valores saem de uma só consulta, agrupada por status.
 - `id_negociacao` é opcional (vazio = venda direta), e uma negociação pode originar vários pedidos.
 
 ### 6.3 Funil de negociações

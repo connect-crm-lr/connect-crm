@@ -53,13 +53,15 @@ class DashboardControllerTest {
         porEtapa.put(EstagioNegociacao.AGUARDANDO_RESPOSTA, 3L);
         LocalDate hoje = LocalDate.of(2026, 11, 14);
         when(dashboardService.resumo()).thenReturn(new DashboardResponse(
-                new BigDecimal("1530.50"), 4L, porEtapa,
+                new BigDecimal("1530.50"), new BigDecimal("1000.50"), new BigDecimal("530.00"), 4L, porEtapa,
                 List.of(new FollowUpResponse(7L, 2L, "Ateliê Bella Noiva", hoje, "Retornar", null)),
                 List.of(new EstoqueResponse(5L, 1L, "Linho Natural", "102", "Bege", "102 Bege", new BigDecimal("18.00"), true))));
 
         mockMvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vendasMes").value(1530.50))
+                .andExpect(jsonPath("$.recebidoMes").value(1000.50))
+                .andExpect(jsonPath("$.aReceberMes").value(530.00))
                 .andExpect(jsonPath("$.pedidosMes").value(4))
                 .andExpect(jsonPath("$.negociacoesPorEtapa.PRIMEIRO_CONTATO").value(0))
                 .andExpect(jsonPath("$.negociacoesPorEtapa.AGUARDANDO_RESPOSTA").value(3))

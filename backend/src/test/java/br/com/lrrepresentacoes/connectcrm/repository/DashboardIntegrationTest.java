@@ -1,6 +1,7 @@
 package br.com.lrrepresentacoes.connectcrm.repository;
 
 import br.com.lrrepresentacoes.connectcrm.model.EstagioNegociacao;
+import br.com.lrrepresentacoes.connectcrm.model.StatusPedido;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -62,21 +64,52 @@ class DashboardIntegrationTest {
                 """, idCliente, idUsuario, data, status, new BigDecimal(total));
     }
 
-    // CT-RF021-01: soma só pedidos do mês e sem os cancelados; o limite final é exclusivo.
+    // Soma por status devolvida pela consulta, por status (PAGO e EM_ABERTO; nunca CANCELADO).
+    private Map<StatusPedido, BigDecimal> somas(LocalDateTime inicio, LocalDateTime fim) {
+        Map<StatusPedido, BigDecimal> porStatus = new EnumMap<>(StatusPedido.class);
+        for (Object[] linha : pedidoRepository.somarVendasPorStatusEntre(inicio, fim)) {
+            porStatus.put((StatusPedido) linha[0], (BigDecimal) linha[1]);
+        }
+        return porStatus;
+    }
+
+    private static BigDecimal soma(Map<StatusPedido, BigDecimal> somas, StatusPedido status) {
+        return somas.getOrDefault(status, BigDecimal.ZERO);
+    }
+
+    // CT-RF021-01 e regra 6.2: soma só pedidos do mês, separados em PAGO e EM_ABERTO; cancelado e outro
+    // mês ficam fora; o limite final é exclusivo.
     @Test
-    void somarVendasEntre_ignoraCanceladosEPedidosForaDoMes() {
-        BigDecimal antes = pedidoRepository.somarVendasEntre(INICIO, FIM);
+    void somarVendasPorStatusEntre_separaPagoEEmAbertoEIgnoraCanceladosEPedidosForaDoMes() {
+        Map<StatusPedido, BigDecimal> antes = somas(INICIO, FIM);
         long qtdAntes = pedidoRepository.contarVendasEntre(INICIO, FIM);
 
         pedido(INICIO, "PAGO", "100.00");                         // primeiro instante do mês: entra
-        pedido(INICIO.plusDays(10), "EM_ABERTO", "50.50");        // em aberto também é venda: entra
+        pedido(INICIO.plusDays(3), "PAGO", "20.25");              // outro pago: soma no recebido
+        pedido(INICIO.plusDays(10), "EM_ABERTO", "50.50");        // em aberto: entra, a receber
         pedido(INICIO.plusDays(5), "CANCELADO", "999.00");        // cancelado: fora (regra 6.2)
         pedido(INICIO.minusSeconds(1), "PAGO", "300.00");         // mês anterior: fora
+        pedido(INICIO.minusDays(2), "EM_ABERTO", "70.00");        // mês anterior, em aberto: fora
         pedido(FIM, "PAGO", "400.00");                            // primeiro instante do mês seguinte: fora
 
-        assertThat(pedidoRepository.somarVendasEntre(INICIO, FIM).subtract(antes))
-                .isEqualByComparingTo("150.50");
-        assertThat(pedidoRepository.contarVendasEntre(INICIO, FIM) - qtdAntes).isEqualTo(2);
+        Map<StatusPedido, BigDecimal> depois = somas(INICIO, FIM);
+        BigDecimal recebido = soma(depois, StatusPedido.PAGO).subtract(soma(antes, StatusPedido.PAGO));
+        BigDecimal aReceber = soma(depois, StatusPedido.EM_ABERTO).subtract(soma(antes, StatusPedido.EM_ABERTO));
+        assertThat(recebido).isEqualByComparingTo("120.25");
+        assertThat(aReceber).isEqualByComparingTo("50.50");
+        // Recebido + a receber = vendas do mês (os dois somam o que a consulta antiga chamava de vendas).
+        assertThat(recebido.add(aReceber)).isEqualByComparingTo("170.75");
+        // Cancelado não aparece em nenhuma linha da consulta.
+        assertThat(depois).doesNotContainKey(StatusPedido.CANCELADO);
+        assertThat(pedidoRepository.contarVendasEntre(INICIO, FIM) - qtdAntes).isEqualTo(3);
+    }
+
+    // Mês sem nenhum pedido: a consulta não devolve linhas, e o service transforma isso em 0,00.
+    @Test
+    void somarVendasPorStatusEntre_mesSemPedidos_naoDevolveLinhas() {
+        LocalDateTime inicioVazio = LocalDateTime.of(2031, 1, 1, 0, 0);
+
+        assertThat(pedidoRepository.somarVendasPorStatusEntre(inicioVazio, inicioVazio.plusMonths(1))).isEmpty();
     }
 
     // CT-RF021-02: a contagem agrupa por estágio e devolve o enum.
