@@ -5,23 +5,29 @@ import br.com.lrrepresentacoes.connectcrm.dto.TecidoResponse;
 import br.com.lrrepresentacoes.connectcrm.exception.RecursoNaoEncontradoException;
 import br.com.lrrepresentacoes.connectcrm.exception.RegraNegocioException;
 import br.com.lrrepresentacoes.connectcrm.model.Tecido;
+import br.com.lrrepresentacoes.connectcrm.repository.TecidoFotoRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.TecidoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 // Padrão Singleton: bean do Spring, uma única instância na aplicação.
 @Service
 public class TecidoService {
 
     private final TecidoRepository tecidoRepository;
+    private final TecidoFotoRepository tecidoFotoRepository;
 
-    public TecidoService(TecidoRepository tecidoRepository) {
+    public TecidoService(TecidoRepository tecidoRepository, TecidoFotoRepository tecidoFotoRepository) {
         this.tecidoRepository = tecidoRepository;
+        this.tecidoFotoRepository = tecidoFotoRepository;
     }
 
     /**
@@ -39,13 +45,15 @@ public class TecidoService {
             String padrao = "%" + escaparLike(busca.trim().toLowerCase(Locale.ROOT)) + "%";
             tecidos = tecidoRepository.buscar(padrao, incluirInativos);
         }
+        // Uma consulta só traz a data da foto de todos os tecidos da lista, sem carregar os bytes.
+        Map<Long, LocalDateTime> fotos = fotosAtualizadasEm(tecidos);
         // Padrão Iterator: stream() percorre a lista convertendo cada tecido.
-        return tecidos.stream().map(TecidoResponse::de).toList();
+        return tecidos.stream().map(t -> TecidoResponse.de(t, fotos.get(t.getId()))).toList();
     }
 
     @Transactional(readOnly = true)
     public TecidoResponse buscarPorId(Long id) {
-        return TecidoResponse.de(buscar(id));
+        return resposta(buscar(id));
     }
 
     @Transactional
@@ -57,7 +65,7 @@ public class TecidoService {
                 request.largura(),
                 request.precoMetro(),
                 fotoUrlValidada(request.fotoUrl()));
-        return TecidoResponse.de(tecidoRepository.save(tecido));
+        return resposta(tecidoRepository.save(tecido));
     }
 
     /**
@@ -74,7 +82,7 @@ public class TecidoService {
                 request.largura(),
                 request.precoMetro(),
                 fotoUrlValidada(request.fotoUrl()));
-        return TecidoResponse.de(tecido);
+        return resposta(tecido);
     }
 
     /**
@@ -88,7 +96,7 @@ public class TecidoService {
             throw new RegraNegocioException("O tecido já está desativado");
         }
         tecido.desativar();
-        return TecidoResponse.de(tecido);
+        return resposta(tecido);
     }
 
     // Reativação de tecido: RF-023 (regra 6.5).
@@ -99,12 +107,26 @@ public class TecidoService {
             throw new RegraNegocioException("O tecido já está ativo");
         }
         tecido.reativar();
-        return TecidoResponse.de(tecido);
+        return resposta(tecido);
     }
 
     private Tecido buscar(Long id) {
         return tecidoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tecido não encontrado"));
+    }
+
+    private TecidoResponse resposta(Tecido tecido) {
+        return TecidoResponse.de(tecido, tecidoFotoRepository.buscarAtualizadoEm(tecido.getId()).orElse(null));
+    }
+
+    private Map<Long, LocalDateTime> fotosAtualizadasEm(List<Tecido> tecidos) {
+        if (tecidos.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = tecidos.stream().map(Tecido::getId).toList();
+        return tecidoFotoRepository.buscarAtualizacoes(ids).stream()
+                .collect(Collectors.toMap(TecidoFotoRepository.Atualizacao::getIdTecido,
+                        TecidoFotoRepository.Atualizacao::getAtualizadoEm));
     }
 
     // No LIKE, '%' e '_' são curingas, e a composição costuma ter '%' ("100% Linho"): o texto é
@@ -113,8 +135,8 @@ public class TecidoService {
         return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    // A foto é guardada só como endereço (não há upload de arquivo). Só aceita URL http/https com host,
-    // para o card do catálogo conseguir exibir a imagem. Em branco = sem foto (o front mostra a padrão).
+    // A URL da foto é um endereço externo; o arquivo enviado fica em tecido_foto (TecidoFotoService). Só aceita
+    // URL http/https com host, para o card do catálogo conseguir exibir a imagem. Em branco = sem endereço.
     static String fotoUrlValidada(String fotoUrl) {
         String url = textoOpcional(fotoUrl);
         if (url == null) {

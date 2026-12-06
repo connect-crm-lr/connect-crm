@@ -16,6 +16,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -72,6 +74,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponse> corpoInvalido(HttpMessageNotReadableException ex,
                                                       HttpServletRequest request) {
         return resposta(HttpStatus.BAD_REQUEST, "O corpo da requisição está vazio ou mal formatado", request);
+    }
+
+    // O limite do multipart (application.yaml) é o da foto do tecido, o único upload do sistema.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErroResponse> arquivoGrande(MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        return resposta(HttpStatusCode.valueOf(422), "A foto pode ter no máximo 2 MB", request);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErroResponse> arquivoAusente(MissingServletRequestPartException ex,
+                                                       HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, "Envie o arquivo no campo '" + ex.getRequestPartName() + "'", request);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

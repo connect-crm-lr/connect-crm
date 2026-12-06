@@ -2,6 +2,12 @@ spring:
   application:
     name: connect-crm
 
+  # Upload da foto do tecido: o arquivo tem no máximo 2 MB (igual ao CHECK do banco) e a requisição, 3 MB.
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
   # Lê as credenciais do mesmo .env usado pelo Docker
   config:
     import:
