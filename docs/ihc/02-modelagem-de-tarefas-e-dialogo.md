@@ -3,7 +3,7 @@
 **Projeto:** Connect CRM — LR Representações  
 **Disciplina:** Interface Humano-Computador (IHC)  
 **Responsável:** Yan Santos  
-**Versão de referência:** branch `release/v1.0.0` (commit `78b0427`), que dará origem à tag `v1.0.0`  
+**Versão de referência:** tag `v1.0.0` (commit `bc8fff6`, na `main`)  
 **Data de consulta ao repositório:** 05/12/2026
 
 ## 1. Resumo

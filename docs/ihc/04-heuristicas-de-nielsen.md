@@ -3,7 +3,7 @@
 **Projeto:** Connect CRM — LR Representações  
 **Disciplina:** Interface Humano-Computador (IHC)  
 **Responsável:** Maria Eduarda Martins Passos  
-**Versão de referência:** branch `release/v1.0.0` (commit `78b0427`), que dará origem à tag `v1.0.0`  
+**Versão de referência:** tag `v1.0.0` (commit `bc8fff6`, na `main`)  
 **Avaliação original:** 03/12/2026
 
 ## 1. Objetivo
