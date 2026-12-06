@@ -3,12 +3,12 @@
 **Projeto:** Connect CRM — LR Representações  
 **Disciplina:** Manutenção e Configuração de Software (MCS)  
 **Responsável:** João Pedro Carvalho Abdala  
-**Versão de referência:** branch `release/v1.0.0` (commit `78b0427`), que dará origem à tag `v1.0.0`  
-**Data da auditoria:** 05/12/2026 (a primeira rodada, sobre a `develop` em `e5dd0aa`, foi em 01/12/2026)
+**Versão de referência:** tag `v1.0.0` (commit `bc8fff6`, na `main`)  
+**Data da auditoria:** 05/12/2026, sobre a `release/v1.0.0` em `78b0427`, com a tag conferida no mesmo dia (a primeira rodada, sobre a `develop` em `e5dd0aa`, foi em 01/12/2026)
 
 ## 1. Resumo
 
-A `release/v1.0.0` está organizada, padronizada e pronta para manutenção. A primeira rodada da auditoria (01/12) encontrou 23 não conformidades, 2 delas graves. Na segunda rodada (05/12), 6 estavam resolvidas, incluindo a grave do CI não obrigatório, e a outra grave (falta de baseline) se resolve com a tag `v1.0.0` em 06/12. Restam 16 abertas ou parciais, 8 médias e 8 leves, nenhuma bloqueante para a release. A suíte de regressão roda em 4 checks obrigatórios do CI e já pegou um defeito real antes do merge (seção 6).
+A `release/v1.0.0` está organizada, padronizada e pronta para manutenção. A primeira rodada da auditoria (01/12) encontrou 23 não conformidades, 2 delas graves. Na segunda rodada (05/12), 8 estavam resolvidas, incluindo as 2 graves: o CI passou a ser obrigatório e a tag anotada `v1.0.0` foi criada na `main`. Restam 15 abertas ou parciais, 8 médias e 7 leves, nenhuma bloqueante. A suíte de regressão roda em 4 checks obrigatórios do CI e já pegou um defeito real antes do merge (seção 6).
 
 ## 2. Preparação
 
@@ -68,7 +68,8 @@ A auditoria física verifica se os artefatos e as versões estão corretos.
 | CHANGELOG corresponde aos PRs | Seção `[1.0.0]` com os PRs da versão | Conforme |
 | Migrations aplicadas não foram editadas | V1 a V3 sem edição depois do merge | Conforme |
 | Segredos fora do repositório | Nenhum `.env` no histórico; backup de produção criptografado (PR #110) | Conforme |
-| Tag da versão | `v1.0.0` ainda não existe; prevista para 06/12 | Pendente |
+| Tag da versão | `v1.0.0` anotada, no commit `bc8fff6` da `main` (merge do PR #132) | Conforme |
+| Release de volta na `develop` | Falta 1 commit da release na `develop` (`702001c`) | Pendente |
 | Versão do artefato | `pom.xml` em `0.0.1-SNAPSHOT` | Não conforme |
 | ERS sob controle de configuração | Fica no Google Docs, sem versão associada | Não conforme |
 
@@ -110,7 +111,7 @@ A tabela mostra a situação das 23 não conformidades da primeira rodada (01/12
 
 | ID | Não conformidade | Classe | Situação em 05/12 | Evidência ou ação |
 |---|---|---|---|---|
-| NC-01 | Nenhuma baseline desde a `v0.1.0` | Grave | Em andamento | `release/v1.0.0` criada; tag prevista para 06/12 |
+| NC-01 | Nenhuma baseline desde a `v0.1.0` | Grave | Resolvida | Tag `v1.0.0` na `main` em 05/12 (PR #132) |
 | NC-08 | CI não era verificação obrigatória | Grave | Resolvida | Ruleset exige os 4 checks desde 04/12 |
 | NC-02 | CHANGELOG com 3 de 35 PRs | Médio | Resolvida | Seção `[1.0.0]` completa (PR #128) |
 | NC-11 | PR #74 mergeado sem aprovação, por branches empilhadas | Médio | Registrada | Não empilhar branches de PR sem revisar a de baixo |
@@ -125,7 +126,7 @@ A tabela mostra a situação das 23 não conformidades da primeira rodada (01/12
 | NC-12 | Template e `Closes #` ausentes em parte dos PRs | Médio | Melhorou | Template em 59 de 74 PRs; `Closes #` em 49 de 74 |
 | NC-09 | Ruleset aceitava squash e rebase | Leve | Resolvida | Só merge commit desde 04/12 |
 | NC-20 | Manual do usuário fora da `develop` | Leve | Resolvida | PR #113 |
-| NC-03 | Tag `v0.1.0` leve | Leve | Aberta | Criar a `v1.0.0` com `git tag -a` |
+| NC-03 | Tag `v0.1.0` leve | Leve | Resolvida | A `v1.0.0` é anotada; a `v0.1.0` fica como registro histórico |
 | NC-04 | Milestones `v0.2.0` a `v0.4.0` abertas | Leve | Aberta | Fechar as milestones |
 | NC-05 | `pom.xml` em `0.0.1-SNAPSHOT` | Leve | Aberta | Ajustar para `1.0.0` |
 | NC-06 | Branches fora do fluxo | Leve | Aberta | 4 branches ([03](03-itens-de-configuracao-e-versionamento.md), seção 3) |
@@ -134,7 +135,7 @@ A tabela mostra a situação das 23 não conformidades da primeira rodada (01/12
 | NC-14 | Sem `CODEOWNERS` e templates de issue | Leve | Aberta | Criar em `.github/` |
 | NC-21 | Documentos desatualizados | Leve | Parcial | Índice do README atualizado; faltam `frontend/README.md` e `AGENTS.md`, seção 7.1 |
 
-Resultado: 6 resolvidas (NC-02, NC-08, NC-09, NC-19, NC-20 e NC-23), 1 grave em andamento (NC-01), 1 registrada como lição (NC-11) e 15 abertas, parciais ou com avanço. Nenhuma delas impede a release `v1.0.0`.
+Resultado: 8 resolvidas (NC-01, NC-02, NC-03, NC-08, NC-09, NC-19, NC-20 e NC-23), 1 registrada como lição (NC-11) e 14 abertas, parciais ou com avanço. Nenhuma delas impediu a release `v1.0.0`.
 
 Achado novo desta rodada: o [relatório de execução dos testes](../relatorio-execucao-testes.md) não foi atualizado com a avaliação heurística nem com a correção da issue #101 (Leve).
 
