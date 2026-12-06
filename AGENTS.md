@@ -72,6 +72,7 @@ Pacote base do back-end: **`br.com.lrrepresentacoes.connectcrm`**.
 | `follow_up` | Próxima ação **a fazer**, com data |
 | `negociacao` | Card do funil de vendas |
 | `tecido` | Catálogo (preço por metro). A **cor fica no estoque** |
+| `tecido_foto` | Foto enviada do tecido, guardada em `bytea`: **uma por tecido** (a chave é o `id_tecido`), JPEG, PNG ou WebP de até 2 MB. Tabela à parte para a listagem não carregar os bytes. A `tecido.foto_url` continua existindo, como endereço externo |
 | `estoque` | Saldo em metros de um tecido **em uma cor** |
 | `entrada_estoque` | Histórico de cada chegada de tecido |
 | `pedido` / `item_pedido` | Venda e seus itens (cada item aponta para uma linha de estoque) |
