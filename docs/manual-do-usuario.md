@@ -69,7 +69,7 @@ Para sair, clique em **Sair**, no pé do menu.
 
 | Quadro | O que mostra |
 |---|---|
-| **Vendas do mês** | soma dos pedidos do mês. Pedidos cancelados não entram |
+| **Vendas do mês** | soma dos pedidos do mês. Pedidos cancelados não entram. Abaixo do total, duas linhas mostram como esse valor se divide: **Recebido** (em verde, pedidos já pagos) e **A receber** (em amarelo-escuro, pedidos em aberto, ainda não pagos). Recebido + A receber = Vendas do mês |
 | **Pedidos no mês** | quantos pedidos foram feitos no mês |
 | **Pendências de hoje** | retornos marcados para hoje ou atrasados |
 | **Estoque baixo** | quantas combinações de tecido e cor têm menos de 20 m |
@@ -248,7 +248,8 @@ O catálogo mostra os tecidos que você vende, com foto, composição, gramatura
 
 1. Clique em **Novo Tecido**.
 2. Preencha os campos. Só **Nome** e **Preço por metro** são obrigatórios.
-   - **URL da foto (opcional):** o endereço de uma imagem na internet, começando com *https://*. Sem foto, o cartão mostra uma estampa no lugar.
+   - **Foto do tecido (opcional):** clique em *Escolher arquivo* e selecione uma imagem JPEG, PNG ou WebP do seu computador ou celular. O sistema reduz a foto sozinho (no máximo 1200 pixels) e mostra uma prévia. Se a foto continuar maior que 2 MB depois de reduzida, aparece um aviso abaixo do campo: escolha uma imagem menor. Para tirar a foto, clique em **Remover foto** e salve.
+   - **ou URL da foto (opcional):** o endereço de uma imagem na internet, começando com *https://*. Só é usada se o tecido não tiver foto enviada. Sem nenhuma foto, o cartão mostra uma estampa no lugar.
    - **Composição:** ex.: *100% Algodão*.
    - **Gramatura (g/m²)** e **Largura (m)**.
 3. Clique em **Salvar**.

@@ -4,6 +4,7 @@ import br.com.lrrepresentacoes.connectcrm.dto.TecidoRequest;
 import br.com.lrrepresentacoes.connectcrm.dto.TecidoResponse;
 import br.com.lrrepresentacoes.connectcrm.exception.GlobalExceptionHandler;
 import br.com.lrrepresentacoes.connectcrm.exception.RegraNegocioException;
+import br.com.lrrepresentacoes.connectcrm.service.TecidoFotoService;
 import br.com.lrrepresentacoes.connectcrm.service.TecidoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,11 +38,14 @@ class TecidoControllerTest {
     @Mock
     private TecidoService tecidoService;
 
+    @Mock
+    private TecidoFotoService tecidoFotoService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void configurar() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new TecidoController(tecidoService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new TecidoController(tecidoService, tecidoFotoService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -49,7 +53,7 @@ class TecidoControllerTest {
     @Test
     void criar_comNomeEPreco_responde201() throws Exception {
         when(tecidoService.criar(any(TecidoRequest.class))).thenReturn(new TecidoResponse(
-                1L, "Viscose", null, null, null, new BigDecimal("29.90"), null, true));
+                1L, "Viscose", null, null, null, new BigDecimal("29.90"), null, null, true));
 
         mockMvc.perform(post("/tecidos")
                         .contentType(MediaType.APPLICATION_JSON)

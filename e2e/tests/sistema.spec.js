@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { exigirSenha, sufixoUnico } from '../support/ambiente.js';
 import {
   abrirFicha,
@@ -125,5 +127,107 @@ test('CT-SIS-02: pedido acima do saldo mostra "Estoque insuficiente" e nada é g
     await abrirFicha(page, cliente);
     await page.getByRole('button', { name: 'Pedidos', exact: true }).click();
     await expect(page.getByText('Nenhum pedido registrado.')).toBeVisible();
+  });
+});
+
+// Imagens pequenas ficam em e2e/fixtures; o arquivo de 2,1 MB é gerado aqui, em tempo de execução.
+const fixture = (nome) => fileURLToPath(new URL(`../fixtures/${nome}`, import.meta.url));
+
+// CT-SIS-03: foto do tecido enviada pelo sistema (guardada no PostgreSQL, tabela tecido_foto).
+// O front reduz a imagem e a reenvia como JPEG; os testes de formato e de tamanho da API (GIF renomeado,
+// mais de 2 MB, sem login) são feitos direto na API, com o token da sessão, porque a tela filtra antes.
+test('CT-SIS-03: envia, troca e remove a foto do tecido; a API recusa arquivo inválido', async ({ page }) => {
+  const sufixo = sufixoUnico();
+  const tecido = `E2E Foto ${sufixo}`;
+  const card = () => page.getByRole('heading', { name: tecido }).locator('xpath=ancestor::div[.//button[normalize-space()="Editar"]][1]');
+  const fotoDoCard = () => card().locator('img');
+  const editar = async () => {
+    await card().getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByRole('heading', { name: 'Editar Tecido' })).toBeVisible();
+  };
+  const escolher = (arquivo) => page.locator('input[type="file"]').setInputFiles(arquivo);
+  const salvar = () => page.getByRole('button', { name: 'Salvar' }).click();
+
+  await entrarPelaLanding(page);
+  await cadastrarTecido(page, tecido, '10.00');
+
+  await test.step('sem foto, o card mostra a trama (nenhuma imagem)', async () => {
+    await expect(card().getByRole('img', { name: `${tecido}: sem foto` })).toBeVisible();
+    await expect(fotoDoCard()).toHaveCount(0);
+  });
+
+  await test.step('envia um PNG e a foto aparece no card', async () => {
+    await editar();
+    await escolher(fixture('tecido.png'));
+    await expect(page.getByAltText('Prévia da foto do tecido')).toBeVisible();
+    await salvar();
+    await expect(fotoDoCard()).toBeVisible();
+    await expect.poll(() => fotoDoCard().evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  });
+
+  const url = await fotoDoCard().getAttribute('src');
+
+  await test.step('GET da foto sem login responde 200 e POST sem login responde 401', async () => {
+    const sem = await page.context().browser().newContext();
+    const publico = await sem.request.get(url);
+    expect(publico.status()).toBe(200);
+    expect(publico.headers()['content-type']).toContain('image/');
+    const envio = await sem.request.post(url.split('?')[0], {
+      multipart: { arquivo: { name: 'a.png', mimeType: 'image/png', buffer: readFileSync(fixture('tecido.png')) } },
+    });
+    expect(envio.status()).toBe(401);
+    await sem.close();
+  });
+
+  // Envio direto à API com o token da sessão: GIF renomeado e arquivo maior que 2 MB.
+  const enviarNaApi = (nome, tipo, bytes) => page.evaluate(async ({ url, nome, tipo, bytes }) => {
+    const procurar = (v) => (typeof v === 'string' ? (v.startsWith('eyJ') ? v : null) : v && typeof v === 'object' ? Object.values(v).map(procurar).find(Boolean) : null);
+    let token = null;
+    for (const k of Object.keys(localStorage)) { let v = localStorage.getItem(k); try { v = JSON.parse(v); } catch { /* texto puro */ } token = token || procurar(v); }
+    const corpo = new FormData();
+    corpo.append('arquivo', new Blob([new Uint8Array(bytes)], { type: tipo }), nome);
+    const r = await fetch(url.split('?')[0], { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: corpo });
+    return { status: r.status, texto: await r.text() };
+  }, { url, nome, tipo, bytes: [...bytes] });
+
+  await test.step('a API recusa um GIF renomeado para .jpg', async () => {
+    const r = await enviarNaApi('falso.jpg', 'image/jpeg', readFileSync(fixture('falso.jpg')));
+    expect(r.status).toBe(422);
+    expect(r.texto).toContain('Formato de foto não aceito');
+  });
+
+  await test.step('a API recusa arquivo de 2,1 MB (gerado agora)', async () => {
+    const r = await enviarNaApi('grande.jpg', 'image/jpeg', Buffer.alloc(Math.round(2.1 * 1024 * 1024), 1));
+    expect(r.status).toBe(422);
+    expect(r.texto).toContain('no máximo 2 MB');
+  });
+
+  await test.step('a tela recusa um arquivo que não é imagem e a foto anterior continua', async () => {
+    await editar();
+    await escolher({ name: 'grande.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(Math.round(2.1 * 1024 * 1024), 1) });
+    await expect(page.getByRole('alert')).toContainText('Não foi possível ler essa imagem');
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(fotoDoCard()).toHaveAttribute('src', url);
+  });
+
+  await test.step('substitui por JPG e depois por WebP: a URL muda (?v=)', async () => {
+    for (const arq of ['tecido.jpg', 'tecido.webp']) {
+      const antes = await fotoDoCard().getAttribute('src');
+      await editar();
+      await escolher(fixture(arq));
+      await salvar();
+      await expect.poll(() => fotoDoCard().getAttribute('src')).not.toBe(antes);
+      await expect.poll(() => fotoDoCard().evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    }
+  });
+
+  await test.step('remove a foto: o card volta à trama e o GET passa a responder 404', async () => {
+    await editar();
+    await page.getByRole('button', { name: 'Remover foto' }).click();
+    await salvar();
+    await expect(card().getByRole('img', { name: `${tecido}: sem foto` })).toBeVisible();
+    const sem = await page.context().browser().newContext();
+    expect((await sem.request.get(url.split('?')[0])).status()).toBe(404);
+    await sem.close();
   });
 });

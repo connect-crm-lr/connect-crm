@@ -70,14 +70,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Query(value = "SELECT id_cliente FROM negociacao WHERE id_negociacao = :idNegociacao", nativeQuery = true)
     Optional<Long> buscarIdClienteDaNegociacao(@Param("idNegociacao") Long idNegociacao);
 
-    // Dashboard, "Vendas do mês" (regra 6.2): soma no período [inicio, fim), sem os CANCELADO.
-    // COALESCE devolve 0 quando não há venda no período.
+    // Dashboard, "Vendas do mês" (regra 6.2): soma por status no período [inicio, fim), sem os CANCELADO.
+    // Uma consulta só dá os três valores do card (recebido = PAGO, a receber = EM_ABERTO, vendas = os dois
+    // somados) a partir dos mesmos dados. Cada linha é {StatusPedido, BigDecimal}; um status sem pedido
+    // no período não aparece na lista, e o service o trata como zero.
     @Query("""
-            SELECT COALESCE(SUM(p.total), 0) FROM Pedido p
+            SELECT p.status, SUM(p.total) FROM Pedido p
             WHERE p.status <> br.com.lrrepresentacoes.connectcrm.model.StatusPedido.CANCELADO
               AND p.dataPedido >= :inicio AND p.dataPedido < :fim
+            GROUP BY p.status
             """)
-    BigDecimal somarVendasEntre(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+    List<Object[]> somarVendasPorStatusEntre(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
 
     // Quantidade de pedidos não cancelados no mesmo período da soma acima.
     @Query("""

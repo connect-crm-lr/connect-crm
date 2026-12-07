@@ -5,6 +5,7 @@ import br.com.lrrepresentacoes.connectcrm.model.Cliente;
 import br.com.lrrepresentacoes.connectcrm.model.EstagioNegociacao;
 import br.com.lrrepresentacoes.connectcrm.model.Estoque;
 import br.com.lrrepresentacoes.connectcrm.model.FollowUp;
+import br.com.lrrepresentacoes.connectcrm.model.StatusPedido;
 import br.com.lrrepresentacoes.connectcrm.model.Tecido;
 import br.com.lrrepresentacoes.connectcrm.model.Usuario;
 import br.com.lrrepresentacoes.connectcrm.repository.EstoqueRepository;
@@ -49,7 +50,7 @@ class DashboardServiceTest {
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 14);
 
     private void semDados() {
-        when(pedidoRepository.somarVendasEntre(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.of());
         when(pedidoRepository.contarVendasEntre(any(), any())).thenReturn(0L);
         when(negociacaoRepository.contarPorEstagio()).thenReturn(List.of());
         when(followUpRepository.listarPendencias(any())).thenReturn(List.of());
@@ -60,18 +61,82 @@ class DashboardServiceTest {
     @Test
     void resumo_consultaAsVendasDoMesAtualComFimExclusivo() {
         semDados();
-        when(pedidoRepository.somarVendasEntre(any(), any())).thenReturn(new BigDecimal("1530.5"));
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.of(
+                new Object[]{StatusPedido.PAGO, new BigDecimal("1000.5")},
+                new Object[]{StatusPedido.EM_ABERTO, new BigDecimal("530")}));
         when(pedidoRepository.contarVendasEntre(any(), any())).thenReturn(3L);
 
         DashboardResponse resposta = dashboardService.resumo(HOJE);
 
         LocalDateTime inicio = LocalDateTime.of(2026, 11, 1, 0, 0);
         LocalDateTime fim = LocalDateTime.of(2026, 12, 1, 0, 0);
-        verify(pedidoRepository).somarVendasEntre(inicio, fim);
+        verify(pedidoRepository).somarVendasPorStatusEntre(inicio, fim);
         verify(pedidoRepository).contarVendasEntre(inicio, fim);
         assertThat(resposta.vendasMes()).isEqualByComparingTo("1530.50");
         assertThat(resposta.vendasMes().scale()).isEqualTo(2);
         assertThat(resposta.pedidosMes()).isEqualTo(3);
+    }
+
+    // Recebido (PAGO) + a receber (EM_ABERTO) = vendas do mês, e cada valor sai com duas casas.
+    @Test
+    void resumo_dividaAsVendasEmRecebidoEAReceber_eASomaDosDoisEOTotal() {
+        semDados();
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.of(
+                new Object[]{StatusPedido.PAGO, new BigDecimal("1000.5")},
+                new Object[]{StatusPedido.EM_ABERTO, new BigDecimal("530")}));
+
+        DashboardResponse resposta = dashboardService.resumo(HOJE);
+
+        assertThat(resposta.recebidoMes()).isEqualByComparingTo("1000.50");
+        assertThat(resposta.aReceberMes()).isEqualByComparingTo("530.00");
+        assertThat(resposta.recebidoMes().scale()).isEqualTo(2);
+        assertThat(resposta.aReceberMes().scale()).isEqualTo(2);
+        assertThat(resposta.recebidoMes().add(resposta.aReceberMes())).isEqualByComparingTo(resposta.vendasMes());
+    }
+
+    // Só há pedidos pagos no mês: nada a receber (e o contrário também).
+    @Test
+    void resumo_soComPedidosPagos_aReceberFicaZerado() {
+        semDados();
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.<Object[]>of(
+                new Object[]{StatusPedido.PAGO, new BigDecimal("200.00")}));
+
+        DashboardResponse resposta = dashboardService.resumo(HOJE);
+
+        assertThat(resposta.recebidoMes()).isEqualByComparingTo("200.00");
+        assertThat(resposta.aReceberMes()).isEqualByComparingTo("0.00");
+        assertThat(resposta.aReceberMes().scale()).isEqualTo(2);
+        assertThat(resposta.vendasMes()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
+    void resumo_soComPedidosEmAberto_recebidoFicaZerado() {
+        semDados();
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.<Object[]>of(
+                new Object[]{StatusPedido.EM_ABERTO, new BigDecimal("75.90")}));
+
+        DashboardResponse resposta = dashboardService.resumo(HOJE);
+
+        assertThat(resposta.recebidoMes()).isEqualByComparingTo("0.00");
+        assertThat(resposta.aReceberMes()).isEqualByComparingTo("75.90");
+        assertThat(resposta.vendasMes()).isEqualByComparingTo("75.90");
+    }
+
+    // Regra 6.2: cancelado fora das três somas. A consulta já o exclui; se uma linha CANCELADO chegasse
+    // mesmo assim, o service não a soma em nenhum dos três valores.
+    @Test
+    void resumo_pedidoCancelado_ficaForaDosTresValores() {
+        semDados();
+        when(pedidoRepository.somarVendasPorStatusEntre(any(), any())).thenReturn(List.of(
+                new Object[]{StatusPedido.PAGO, new BigDecimal("100.00")},
+                new Object[]{StatusPedido.EM_ABERTO, new BigDecimal("50.00")},
+                new Object[]{StatusPedido.CANCELADO, new BigDecimal("999.00")}));
+
+        DashboardResponse resposta = dashboardService.resumo(HOJE);
+
+        assertThat(resposta.recebidoMes()).isEqualByComparingTo("100.00");
+        assertThat(resposta.aReceberMes()).isEqualByComparingTo("50.00");
+        assertThat(resposta.vendasMes()).isEqualByComparingTo("150.00");
     }
 
     // Virada de ano: dezembro vai até 01/01 do ano seguinte.
@@ -81,7 +146,7 @@ class DashboardServiceTest {
 
         dashboardService.resumo(LocalDate.of(2026, 12, 31));
 
-        verify(pedidoRepository).somarVendasEntre(LocalDateTime.of(2026, 12, 1, 0, 0),
+        verify(pedidoRepository).somarVendasPorStatusEntre(LocalDateTime.of(2026, 12, 1, 0, 0),
                 LocalDateTime.of(2027, 1, 1, 0, 0));
     }
 
@@ -93,6 +158,10 @@ class DashboardServiceTest {
 
         assertThat(resposta.vendasMes()).isEqualByComparingTo("0.00");
         assertThat(resposta.vendasMes().scale()).isEqualTo(2);
+        assertThat(resposta.recebidoMes()).isEqualByComparingTo("0.00");
+        assertThat(resposta.recebidoMes().scale()).isEqualTo(2);
+        assertThat(resposta.aReceberMes()).isEqualByComparingTo("0.00");
+        assertThat(resposta.aReceberMes().scale()).isEqualTo(2);
     }
 
     // CT-RF021-02: as 5 etapas aparecem na ordem do funil, as vazias com zero.
