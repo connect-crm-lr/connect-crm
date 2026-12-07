@@ -13,6 +13,7 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 ## [Não lançado]
 
 ### Adicionado
+- Dashboard: as vendas do mês se dividem em **Recebido** (pedidos pagos) e **A receber** (pedidos em aberto). `GET /dashboard` passa a devolver `recebidoMes` e `aReceberMes` junto com `vendasMes`, que continua sendo o total do mês sem os cancelados ([#141](https://github.com/connect-crm-lr/connect-crm/issues/141)).
 - Foto do tecido enviada pelo sistema, guardada no banco (tabela `tecido_foto`, migration V4): `POST /tecidos/{id}/foto` (multipart, campo `arquivo`), `GET /tecidos/{id}/foto` (público, com cache de 1 dia) e `DELETE /tecidos/{id}/foto`. Aceita JPEG, PNG e WebP de até 2 MB, reconhecidos pelos bytes do arquivo. O tecido passa a trazer `fotoAtualizadaEm` ([#136](https://github.com/connect-crm-lr/connect-crm/issues/136)).
 - Catálogo: foto do tecido enviada pelo próprio sistema (JPEG, PNG ou WebP, reduzida no navegador para 1200 px), com prévia e botão "Remover foto". O cartão mostra a foto enviada, depois a URL da foto e, por último, a estampa ([#136](https://github.com/connect-crm-lr/connect-crm/issues/136)).
 

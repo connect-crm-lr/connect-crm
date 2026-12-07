@@ -4,6 +4,7 @@ import br.com.lrrepresentacoes.connectcrm.dto.DashboardResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.EstoqueResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.FollowUpResponse;
 import br.com.lrrepresentacoes.connectcrm.model.EstagioNegociacao;
+import br.com.lrrepresentacoes.connectcrm.model.StatusPedido;
 import br.com.lrrepresentacoes.connectcrm.repository.EstoqueRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.FollowUpRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.NegociacaoRepository;
@@ -52,9 +53,21 @@ public class DashboardService {
         LocalDateTime inicioMes = hoje.withDayOfMonth(1).atStartOfDay();
         LocalDateTime inicioProximoMes = inicioMes.plusMonths(1);
 
-        // Regra 6.2: pedidos CANCELADO ficam fora das vendas do mês (filtro na consulta).
-        BigDecimal vendas = pedidoRepository.somarVendasEntre(inicioMes, inicioProximoMes)
-                .setScale(2, RoundingMode.HALF_UP);
+        // Regra 6.2: pedidos CANCELADO ficam fora das vendas do mês (filtro na consulta). As vendas se dividem
+        // em recebido (PAGO) e a receber (EM_ABERTO), e a soma dos dois é o total, sempre coerente.
+        BigDecimal recebido = BigDecimal.ZERO;
+        BigDecimal aReceber = BigDecimal.ZERO;
+        // Padrão Iterator: for-each pelas linhas {status, soma} da consulta agrupada.
+        for (Object[] linha : pedidoRepository.somarVendasPorStatusEntre(inicioMes, inicioProximoMes)) {
+            if (linha[0] == StatusPedido.PAGO) {
+                recebido = (BigDecimal) linha[1];
+            } else if (linha[0] == StatusPedido.EM_ABERTO) {
+                aReceber = (BigDecimal) linha[1];
+            }
+        }
+        recebido = recebido.setScale(2, RoundingMode.HALF_UP);
+        aReceber = aReceber.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal vendas = recebido.add(aReceber);
         long pedidos = pedidoRepository.contarVendasEntre(inicioMes, inicioProximoMes);
 
         // Regra 6.4: pendências = não concluídas, previstas até hoje e só de cliente ativo.
@@ -69,7 +82,8 @@ public class DashboardService {
                 .map(linha -> EstoqueResponse.de(linha, EstoqueService.LIMITE_ESTOQUE_BAIXO))
                 .toList();
 
-        return new DashboardResponse(vendas, pedidos, negociacoesPorEtapa(), pendencias, estoqueBaixo);
+        return new DashboardResponse(vendas, recebido, aReceber, pedidos, negociacoesPorEtapa(), pendencias,
+                estoqueBaixo);
     }
 
     // EnumMap mantém as etapas na ordem do enum (ordem do funil, regra 6.3); todas começam com zero.
