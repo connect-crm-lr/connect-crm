@@ -41,7 +41,7 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5440/e2e \
 SPRING_DATASOURCE_USERNAME=e2e SPRING_DATASOURCE_PASSWORD=<senha-descartavel> \
 JWT_SECRET=<texto-com-pelo-menos-32-caracteres> \
 CORS_ALLOWED_ORIGINS=http://localhost:5190 \
-java -jar target/connect-crm-0.0.1-SNAPSHOT.jar
+java -jar target/connect-crm-1.1.0.jar
 
 # 3) front, na porta 5190, falando com a API da porta 8090
 cd frontend && npm ci
