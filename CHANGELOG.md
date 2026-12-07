@@ -10,7 +10,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.0` é o MVP entregue.
 
-## [Não lançado]
+## [Não lançado] 
+
+## [1.1.0] - 2026-12-06
 
 ### Adicionado
 - Dashboard: as vendas do mês se dividem em **Recebido** (pedidos pagos) e **A receber** (pedidos em aberto). `GET /dashboard` passa a devolver `recebidoMes` e `aReceberMes` junto com `vendasMes`, que continua sendo o total do mês sem os cancelados ([#141](https://github.com/connect-crm-lr/connect-crm/issues/141)).
@@ -93,6 +95,7 @@ Base do repositório: ambiente igual para toda a equipe, esqueletos do back-end 
 - Scripts de backup e restauração do banco para Linux/WSL e PowerShell ([#28](https://github.com/connect-crm-lr/connect-crm/pull/28)).
 - `README.md`, `CHANGELOG.md` e `.gitattributes` da raiz.
 
-[Não lançado]: https://github.com/connect-crm-lr/connect-crm/compare/v1.0.0...develop
+[Não lançado]: https://github.com/connect-crm-lr/connect-crm/compare/v1.1.0...develop
+[1.1.0]: https://github.com/connect-crm-lr/connect-crm/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/connect-crm-lr/connect-crm/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/connect-crm-lr/connect-crm/releases/tag/v0.1.0
