@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Search, Plus, X } from 'lucide-react';
 import {
   listarTecidos,
@@ -6,6 +6,9 @@ import {
   atualizarTecido,
   desativarTecido,
   reativarTecido,
+  enviarFotoTecido,
+  removerFotoTecido,
+  urlFotoTecido,
 } from '../services/tecidos';
 import { useConfirmacao } from '../components/useConfirmacao';
 
@@ -17,7 +20,36 @@ const formatarLargura = (valor) =>
 // Cores de fundo da amostra de trama; alternam pela posição do card (só visual, DESIGN 7.6).
 const FUNDOS_TRAMA = ['var(--indigo-3)', 'var(--vinho)', 'var(--musgo)', '#b9ab92'];
 
-// Foto por URL; sem foto (ou com URL que não carrega) mostra a amostra de trama em CSS.
+const LIMITE_FOTO_PX = 1200;
+const LIMITE_FOTO_BYTES = 2 * 1024 * 1024;
+const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+
+// Reduz a foto no navegador (lado maior de até 1200 px) e a converte em JPEG 0,85, para o envio ser leve.
+// O fundo branco cobre a transparência de PNG/WebP. Lança Error com a mensagem para o campo se algo falhar.
+async function prepararFoto(arquivo) {
+  if (!TIPOS_FOTO.includes(arquivo.type)) throw new Error('Escolha uma imagem JPEG, PNG ou WebP');
+  let imagem;
+  try {
+    imagem = await createImageBitmap(arquivo);
+  } catch {
+    throw new Error('Não foi possível ler essa imagem. Tente outro arquivo');
+  }
+  const escala = Math.min(1, LIMITE_FOTO_PX / Math.max(imagem.width, imagem.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(imagem.width * escala));
+  canvas.height = Math.max(1, Math.round(imagem.height * escala));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+  imagem.close();
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('Não foi possível preparar essa imagem. Tente outro arquivo');
+  if (blob.size > LIMITE_FOTO_BYTES) throw new Error('A foto continua maior que 2 MB depois de reduzida. Escolha uma imagem menor');
+  return blob;
+}
+
+// Prioridade da foto no card: enviada > URL (fotoUrl) > amostra de trama em CSS (sem foto ou foto que não carrega).
 function FotoTecido({ url, nome, indice }) {
   const [falhou, setFalhou] = useState(false);
   if (!url || falhou) {
@@ -111,7 +143,7 @@ export default function Catalogo() {
         {catalogoData.map((item, indice) => (
           <div key={item.id} style={{ ...styles.card, opacity: item.ativo ? 1 : 0.7 }}>
             <div className="catalogo-foto" style={styles.imageContainer}>
-              <FotoTecido key={item.fotoUrl} url={item.fotoUrl} nome={item.nome} indice={indice} />
+              <FotoTecido key={`${item.fotoAtualizadaEm}|${item.fotoUrl}`} url={urlFotoTecido(item) || item.fotoUrl} nome={item.nome} indice={indice} />
             </div>
 
             <div style={styles.cardContent}>
@@ -170,6 +202,43 @@ function ModalTecido({ tecido, onClose, onSaved }) {
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState('');
   const [salvando, setSalvando] = useState(false);
+  // Foto enviada: "arquivo" é a foto nova já reduzida (Blob), "previa" o endereço local dela;
+  // "removerEnviada" marca a foto já gravada para ser apagada ao salvar. "idSalvo" evita criar o tecido duas vezes
+  // se o envio da foto falhar depois de o tecido ser salvo.
+  const [arquivo, setArquivo] = useState(null);
+  const [previa, setPrevia] = useState(null);
+  const [removerEnviada, setRemoverEnviada] = useState(false);
+  const [idSalvo, setIdSalvo] = useState(null);
+  const inputArquivo = useRef(null);
+  const fotoEnviada = tecido && !removerEnviada ? urlFotoTecido(tecido) : null;
+  const mostrada = previa || fotoEnviada || (String(formData.fotoUrl).trim() || null);
+
+  useEffect(() => () => { if (previa) URL.revokeObjectURL(previa); }, [previa]);
+
+  const escolherFoto = async (e) => {
+    const escolhido = e.target.files?.[0];
+    setErros((atual) => ({ ...atual, foto: undefined }));
+    if (!escolhido) return;
+    try {
+      const pronto = await prepararFoto(escolhido);
+      setArquivo(pronto);
+      setPrevia(URL.createObjectURL(pronto));
+    } catch (err) {
+      setErros((atual) => ({ ...atual, foto: err.message }));
+      e.target.value = '';
+    }
+  };
+
+  const removerFoto = () => {
+    if (inputArquivo.current) inputArquivo.current.value = '';
+    setErros((atual) => ({ ...atual, foto: undefined }));
+    if (arquivo) {
+      setArquivo(null);
+      setPrevia(null);
+    } else {
+      setRemoverEnviada(true);
+    }
+  };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -202,7 +271,21 @@ function ModalTecido({ tecido, onClose, onSaved }) {
 
     setSalvando(true);
     try {
-      await (tecido ? atualizarTecido(tecido.id, dados) : criarTecido(dados));
+      // 1) salva o tecido (JSON); 2) apaga ou envia a foto, se houver.
+      const idAtual = tecido?.id ?? idSalvo;
+      let id = idAtual;
+      if (idAtual) await atualizarTecido(idAtual, dados);
+      else { id = (await criarTecido(dados)).id; setIdSalvo(id); }
+      try {
+        if (arquivo) await enviarFotoTecido(id, arquivo);
+        else if (removerEnviada) await removerFotoTecido(id);
+      } catch (errFoto) {
+        setErros({ foto: `O tecido foi salvo, mas a foto não: ${errFoto.message}` });
+        setArquivo(null);
+        setPrevia(null);
+        setRemoverEnviada(false);
+        return;
+      }
       onSaved();
     } catch (err) {
       // "campos" da API: cada erro de validação vai abaixo do campo correspondente.
@@ -242,7 +325,20 @@ function ModalTecido({ tecido, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
           <div style={styles.inputGroup}>
-            <label htmlFor={idCampo('fotoUrl')} style={styles.label}>URL da foto (opcional)</label>
+            <label htmlFor={idCampo('foto')} style={styles.label}>Foto do tecido</label>
+            {mostrada && <img src={mostrada} alt="Prévia da foto do tecido" style={styles.previa} />}
+            <input
+              {...ligacao('foto')} ref={inputArquivo} name="foto" type="file"
+              accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} style={styles.input}
+            />
+            {(arquivo || fotoEnviada) && (
+              <button type="button" onClick={removerFoto} style={styles.btnCancel}>Remover foto</button>
+            )}
+            {campoErro('foto')}
+          </div>
+
+          <div style={styles.inputGroup}>
+            <label htmlFor={idCampo('fotoUrl')} style={styles.label}>ou URL da foto (opcional)</label>
             <input
               {...ligacao('fotoUrl')} name="fotoUrl" type="url" placeholder="https://..."
               value={formData.fotoUrl} onChange={handleChange} style={styles.input}
@@ -336,6 +432,7 @@ const styles = {
   modalCard: { backgroundColor: 'var(--papel)', borderRadius: 'var(--raio)', boxShadow: 'var(--sombra-modal)', width: '100%', maxWidth: '500px', padding: '1.5rem', maxHeight: '90vh', overflowY: 'auto' },
   modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' },
   modalTitle: { fontFamily: 'var(--fonte-titulo)', fontSize: '1.5rem', fontWeight: '600', color: 'var(--texto)', margin: 0 },
+  previa: { width: '100%', maxHeight: '180px', objectFit: 'cover', borderRadius: 'var(--raio-botao)', border: '1px solid var(--borda)', display: 'block' },
   closeBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'none', border: 'none', cursor: 'pointer', padding: 0 },
   form: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },

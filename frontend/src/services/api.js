@@ -17,10 +17,12 @@ export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080')
 export async function chamarApi(caminho, opcoes = {}) {
   // /auth/** é liberado na API; todo o resto exige o cabeçalho "Authorization: Bearer <token>".
   const sessao = lerSessao();
+  // Com FormData (envio de arquivo) o Content-Type não pode ser fixado: o navegador define multipart com o "boundary".
+  const ehFormData = opcoes.body instanceof FormData;
   const resposta = await fetch(`${API_URL}${caminho}`, {
     ...opcoes,
     headers: {
-      'Content-Type': 'application/json',
+      ...(ehFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(sessao ? { Authorization: `${sessao.tipo} ${sessao.token}` } : {}),
       ...opcoes.headers,
     },
