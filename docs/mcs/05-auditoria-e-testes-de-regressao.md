@@ -139,11 +139,26 @@ Resultado: 8 resolvidas (NC-01, NC-02, NC-03, NC-08, NC-09, NC-19, NC-20 e NC-23
 
 Achado novo desta rodada: o [relatório de execução dos testes](../relatorio-execucao-testes.md) não foi atualizado com a avaliação heurística nem com a correção da issue #101 (Leve).
 
+## 8. Conferência após a v1.1.0 (08/12/2026)
+
+Conferência dos itens de configuração depois da release `v1.1.0` (PR #147, merge `2681215` na `main` em 06/12/2026). Só entram aqui os itens verificáveis pelo Git e pelos arquivos do repositório; as não conformidades que dependem da configuração do GitHub (milestones, ruleset, templates) ficam para a próxima rodada.
+
+| Item | Situação em 08/12 | Evidência |
+|---|---|---|
+| NC-05 — `pom.xml` em `0.0.1-SNAPSHOT` | Resolvida | `backend/pom.xml` na versão `1.1.0` (PR #146) |
+| Release `v1.0.0` de volta na `develop` (auditoria física) | Resolvida | `git log origin/develop..origin/release/v1.0.0` sem commits |
+| Release `v1.1.0` de volta na `develop` | Não se aplica | A `release/v1.1.0` aponta para `b24abd9`, que já está na `develop`; a `main` e a `develop` têm a mesma árvore de arquivos, e só o commit de merge `2681215` falta na `develop` |
+| Relatório de execução sem a avaliação heurística e a correção da issue #101 (achado da 2ª rodada) | Resolvida | [relatorio-execucao-testes.md](../relatorio-execucao-testes.md) atualizado: CT-RNF001-01 aprovado e issue #101 corrigida no PR #106 |
+| Tag da versão `v1.1.0` | **Pendente** | Só existem as tags `v0.1.0` e `v1.0.0`. Criar a tag anotada `v1.1.0` no commit `2681215` da `main` e a Release com a seção `[1.1.0]` do CHANGELOG ([processo-release.md](../processo-release.md), passo 6) |
+
 ## Anexo A. Comandos para reproduzir
 
 ```bash
 git fetch --all --tags
 git rev-list --count origin/main..origin/release/v1.0.0
+git log --oneline origin/develop..origin/release/v1.0.0
+git diff --stat origin/develop origin/main
+git ls-remote --tags origin
 git cat-file -t v0.1.0
 git log origin/release/v1.0.0 --no-merges --format='%s' \
   | grep -Ev '^(feat|fix|docs|chore|test|ci|refactor|style|perf|build|revert)(\(.*\))?!?:'
