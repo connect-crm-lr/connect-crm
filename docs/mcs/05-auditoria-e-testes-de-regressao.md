@@ -150,6 +150,7 @@ Conferência dos itens de configuração depois da release `v1.1.0` (PR #147, me
 | Release `v1.1.0` de volta na `develop` | Não se aplica | A `release/v1.1.0` aponta para `b24abd9`, que já está na `develop`; a `main` e a `develop` têm a mesma árvore de arquivos, e só o commit de merge `2681215` falta na `develop` |
 | Relatório de execução sem a avaliação heurística e a correção da issue #101 (achado da 2ª rodada) | Resolvida | [relatorio-execucao-testes.md](../relatorio-execucao-testes.md) atualizado: CT-RNF001-01 aprovado e issue #101 corrigida no PR #106 |
 | Tag da versão `v1.1.0` | **Pendente** | Só existem as tags `v0.1.0` e `v1.0.0`. Criar a tag anotada `v1.1.0` no commit `2681215` da `main` e a Release com a seção `[1.1.0]` do CHANGELOG ([processo-release.md](../processo-release.md), passo 6) |
+| Números da suíte de regressão | Atualizados | Na v1.1.0: 370 métodos de teste no back-end (409 execuções) e 3 testes de sistema (CT-SIS-01 a CT-SIS-03). A seção 6 descreve a v1.0.0 (325 métodos e 2 testes de sistema). |
 
 ## Anexo A. Comandos para reproduzir
 
