@@ -83,7 +83,7 @@ class DashboardIntegrationTest {
     // mês ficam fora; o limite final é exclusivo.
     @Test
     @Tag("regressao")
-    @DisplayName("Regressão #73: vendas do mês respeitam o fuso de São Paulo")
+    @DisplayName("Regressão #73: soma das vendas do mês no fuso do sistema")
     void somarVendasPorStatusEntre_separaPagoEEmAbertoEIgnoraCanceladosEPedidosForaDoMes() {
         Map<StatusPedido, BigDecimal> antes = somas(INICIO, FIM);
         long qtdAntes = pedidoRepository.contarVendasEntre(INICIO, FIM);
