@@ -221,19 +221,23 @@ Tiradas dos controllers em `backend/src/main/java/br/com/lrrepresentacoes/connec
 | Recurso | Rotas | Acesso |
 |---|---|---|
 | Autenticação | `POST /auth/login` | pública |
-| Clientes | `GET /clientes` (busca, tag, inativos), `GET /clientes/{id}`, `POST /clientes`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/desativar`, `PATCH /clientes/{id}/reativar` | token |
+| Clientes | `GET /clientes` (busca, tag, inativos), `GET /clientes/pagina` (os mesmos filtros + page, size), `GET /clientes/{id}`, `POST /clientes`, `PUT /clientes/{id}`, `PATCH /clientes/{id}/desativar`, `PATCH /clientes/{id}/reativar` | token |
 | Tags | `GET /tags`, `POST /tags`, `GET /tags/{id}/uso`, `DELETE /tags/{id}` | token |
 | Interações | `GET` e `POST /clientes/{idCliente}/interacoes` | token |
 | Follow-ups | `GET` e `POST /clientes/{idCliente}/follow-ups`, `PATCH /follow-ups/{id}/concluir`, `GET /follow-ups/pendencias` | token |
 | Negociações (funil) | `GET /negociacoes`, `POST /negociacoes`, `PATCH /negociacoes/{id}/etapa` | token |
 | Tecidos | `GET /tecidos`, `GET /tecidos/{id}`, `POST /tecidos`, `PUT /tecidos/{id}`, `PATCH /tecidos/{id}/desativar`, `PATCH /tecidos/{id}/reativar` | token |
+| Foto do tecido | `GET /tecidos/{id}/foto` | pública |
+| Foto do tecido | `POST /tecidos/{id}/foto` (multipart, campo `arquivo`), `DELETE /tecidos/{id}/foto` | token |
 | Estoque | `GET /estoque` (busca, só estoque baixo), `POST /estoque/entradas`, `GET /estoque/{id}/entradas` | token |
-| Pedidos | `GET /pedidos` (cliente, status, período), `GET /pedidos/total`, `GET /pedidos/{id}`, `POST /pedidos`, `PATCH /pedidos/{id}/pagar`, `PATCH /pedidos/{id}/cancelar` | token |
+| Pedidos | `GET /pedidos` (cliente, status, período), `GET /pedidos/pagina` (status, período, busca, page, size), `GET /pedidos/total`, `GET /pedidos/{id}`, `POST /pedidos`, `PATCH /pedidos/{id}/pagar`, `PATCH /pedidos/{id}/cancelar` | token |
 | Painel | `GET /dashboard` | token |
 | Saúde | `GET /actuator/health` e `GET /actuator/health/liveness` | públicas |
 | Métricas | `GET /actuator/info`, `/actuator/metrics`, `/actuator/prometheus` | token |
 
 Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHora`, `campos`), com `400` para validação, `401` sem login, `404`, `409` para conflito de dados, `422` para regra de negócio e `500` para erro inesperado.
+
+As rotas `/pagina` devolvem uma página por vez (`itens`, `pagina`, `tamanho`, `totalItens`, `totalPaginas`). `page` começa em 0 e `size` vai de 1 a 100 (padrão 20); fora disso, `400`. Em pedidos, a `busca` aceita o nome do cliente (sem diferenciar maiúsculas e acentos) ou o número do pedido (`#P-0016`, `P-16` ou `16`).
 
 ## 2.5 Integrações
 
