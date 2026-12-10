@@ -2,6 +2,7 @@ package br.com.lrrepresentacoes.connectcrm.service;
 
 import br.com.lrrepresentacoes.connectcrm.dto.ClienteRequest;
 import br.com.lrrepresentacoes.connectcrm.dto.ClienteResponse;
+import br.com.lrrepresentacoes.connectcrm.dto.PaginaResponse;
 import br.com.lrrepresentacoes.connectcrm.exception.ConflitoException;
 import br.com.lrrepresentacoes.connectcrm.exception.RecursoNaoEncontradoException;
 import br.com.lrrepresentacoes.connectcrm.exception.RegraNegocioException;
@@ -9,6 +10,7 @@ import br.com.lrrepresentacoes.connectcrm.model.Cliente;
 import br.com.lrrepresentacoes.connectcrm.model.Tag;
 import br.com.lrrepresentacoes.connectcrm.repository.ClienteRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.TagRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +44,31 @@ public class ClienteService {
      */
     @Transactional(readOnly = true)
     public List<ClienteResponse> listar(String busca, Long idTag, boolean incluirInativos) {
-        String padrao = (busca == null || busca.isBlank())
-                ? "%"
-                : "%" + escaparLike(busca.trim().toLowerCase(Locale.ROOT)) + "%";
         // Padrão Iterator: stream() percorre a lista convertendo cada cliente.
-        return clienteRepository.listar(padrao, idTag, incluirInativos).stream()
+        return clienteRepository.listar(padraoDoNome(busca), idTag, incluirInativos).stream()
                 .map(ClienteResponse::de)
                 .toList();
+    }
+
+    /** Mesmos filtros e ordem do listar, uma página por vez. page começa em 0; size vai de 1 a 100. */
+    // Padrão Decorator: a transação só de leitura mantém os dois passos da paginação na mesma sessão.
+    @Transactional(readOnly = true)
+    public PaginaResponse<ClienteResponse> listarPagina(String busca, Long idTag, boolean incluirInativos,
+                                                        int page, int size) {
+        Page<Long> ids = clienteRepository.buscarIdsDaPagina(
+                padraoDoNome(busca), idTag, incluirInativos, Paginacao.de(page, size));
+        // Padrão Iterator: stream() percorre os clientes da página convertendo cada um.
+        List<ClienteResponse> itens = ids.isEmpty()
+                ? List.of()
+                : clienteRepository.listarPorIds(ids.getContent()).stream().map(ClienteResponse::de).toList();
+        return PaginaResponse.de(ids, itens);
+    }
+
+    // Texto do LIKE sobre o nome em minúsculas; "%" sozinho acha todos.
+    private static String padraoDoNome(String busca) {
+        return (busca == null || busca.isBlank())
+                ? "%"
+                : "%" + escaparLike(busca.trim().toLowerCase(Locale.ROOT)) + "%";
     }
 
     @Transactional(readOnly = true)

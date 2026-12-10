@@ -1,6 +1,8 @@
 package br.com.lrrepresentacoes.connectcrm.repository;
 
 import br.com.lrrepresentacoes.connectcrm.model.Cliente;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +27,32 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     List<Cliente> listar(@Param("padrao") String padrao,
                          @Param("idTag") Long idTag,
                          @Param("incluirInativos") boolean incluirInativos);
+
+    // Paginação da tela Clientes: mesmos filtros e ordem do listar, só os ids da página.
+    // São dois passos porque paginar junto com as tags faria o Hibernate trazer tudo e cortar na memória.
+    // O id desempata nomes iguais, para um cliente não se repetir nem sumir entre duas páginas.
+    @Query(value = """
+            SELECT c.id FROM Cliente c
+            WHERE LOWER(c.nome) LIKE :padrao ESCAPE '\\'
+              AND (c.ativo = true OR :incluirInativos = true)
+              AND (:idTag IS NULL OR EXISTS (SELECT t FROM c.tags t WHERE t.id = :idTag))
+            ORDER BY c.nome, c.id
+            """,
+            countQuery = """
+            SELECT COUNT(c) FROM Cliente c
+            WHERE LOWER(c.nome) LIKE :padrao ESCAPE '\\'
+              AND (c.ativo = true OR :incluirInativos = true)
+              AND (:idTag IS NULL OR EXISTS (SELECT t FROM c.tags t WHERE t.id = :idTag))
+            """)
+    Page<Long> buscarIdsDaPagina(@Param("padrao") String padrao,
+                                 @Param("idTag") Long idTag,
+                                 @Param("incluirInativos") boolean incluirInativos,
+                                 Pageable pagina);
+
+    // Segundo passo: os clientes da página, com as tags, na mesma ordem.
+    @EntityGraph(attributePaths = "tags")
+    @Query("SELECT c FROM Cliente c WHERE c.id IN :ids ORDER BY c.nome, c.id")
+    List<Cliente> listarPorIds(@Param("ids") List<Long> ids);
 
     // CPF/CNPJ é único (uk_cliente_cpf_cnpj): usado para responder 409 com o nome de quem já tem o documento.
     Optional<Cliente> findByCpfCnpj(String cpfCnpj);
