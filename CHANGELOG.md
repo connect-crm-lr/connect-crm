@@ -15,6 +15,9 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 ### Adicionado
 - API: paginação no servidor em Clientes e Histórico de pedidos, com `GET /clientes/pagina` e `GET /pedidos/pagina` (este com busca por nome do cliente ou número do pedido). `GET /clientes` e `GET /pedidos` não mudam ([#151](https://github.com/connect-crm-lr/connect-crm/issues/151)).
 
+### Alterado
+- Clientes: a busca por nome passa a ignorar acentos, além de maiúsculas ("atelie" acha "Ateliê"), em `GET /clientes` e `GET /clientes/pagina` ([#153](https://github.com/connect-crm-lr/connect-crm/issues/153)).
+
 ## [1.1.0] - 2026-12-06
 
 ### Adicionado
