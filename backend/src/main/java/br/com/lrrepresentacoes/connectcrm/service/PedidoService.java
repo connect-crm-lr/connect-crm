@@ -22,14 +22,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -80,7 +78,7 @@ public class PedidoService {
     public PaginaResponse<PedidoResponse> listarPagina(StatusPedido status, LocalDate inicio, LocalDate fim,
                                                        String busca, int page, int size) {
         validarPeriodo(inicio, fim);
-        String termo = semAcentos(busca == null ? "" : busca.trim());
+        String termo = ClienteService.semAcentos(busca == null ? "" : busca.trim());
         String padrao = termo.isEmpty() ? null : "%" + ClienteService.escaparLike(termo) + "%";
         Page<Long> ids = pedidoRepository.buscarIdsDaPagina(status == null ? null : status.name(),
                 comecoDoDia(inicio), comecoDoDiaSeguinte(fim), padrao, numeroDoPedido(termo),
@@ -90,11 +88,6 @@ public class PedidoService {
                 ? List.of()
                 : pedidoRepository.listarPorIds(ids.getContent()).stream().map(PedidoResponse::de).toList();
         return PaginaResponse.de(ids, itens);
-    }
-
-    // "José" -> "jose": a letra acentuada é separada do acento (NFD) e o acento é apagado.
-    static String semAcentos(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     // Número do pedido quando a busca é "16", "#P-0016" ou "p-16"; null quando é outro texto.
