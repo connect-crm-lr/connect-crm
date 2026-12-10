@@ -13,13 +13,20 @@ import java.util.Optional;
 
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
-    // Tela Clientes (RF-003/RF-004). "padrao" chega do service em minúsculas, entre '%' e escapado
+    // Nome do cliente em minúsculas e sem acentos, para a busca: o normalize do PostgreSQL separa o acento
+    // da letra (NFD) e o regexp_replace o apaga, sem extensão nova. É a mesma normalização da busca de
+    // pedidos. O sql() do Hibernate leva o trecho ao banco como está.
+    String NOME_SEM_ACENTO = " cast(sql('regexp_replace(normalize(lower(?), NFD), "
+            + "''[\\u0300-\\u036f]'', '''', ''g'')', c.nome) as string) ";
+
+    // Tela Clientes (RF-003/RF-004). "padrao" chega do service em minúsculas, sem acentos, entre '%' e escapado
     // ("%" sozinho acha todos). Sem incluirInativos, só os ativos (regra 6.5).
     // O EntityGraph traz as tags na mesma consulta (evita uma consulta extra por cliente).
     @EntityGraph(attributePaths = "tags")
     @Query("""
             SELECT c FROM Cliente c
-            WHERE LOWER(c.nome) LIKE :padrao ESCAPE '\\'
+            WHERE """ + NOME_SEM_ACENTO + """
+                    LIKE :padrao ESCAPE '\\'
               AND (c.ativo = true OR :incluirInativos = true)
               AND (:idTag IS NULL OR EXISTS (SELECT t FROM c.tags t WHERE t.id = :idTag))
             ORDER BY c.nome
@@ -33,14 +40,16 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     // O id desempata nomes iguais, para um cliente não se repetir nem sumir entre duas páginas.
     @Query(value = """
             SELECT c.id FROM Cliente c
-            WHERE LOWER(c.nome) LIKE :padrao ESCAPE '\\'
+            WHERE """ + NOME_SEM_ACENTO + """
+                    LIKE :padrao ESCAPE '\\'
               AND (c.ativo = true OR :incluirInativos = true)
               AND (:idTag IS NULL OR EXISTS (SELECT t FROM c.tags t WHERE t.id = :idTag))
             ORDER BY c.nome, c.id
             """,
             countQuery = """
             SELECT COUNT(c) FROM Cliente c
-            WHERE LOWER(c.nome) LIKE :padrao ESCAPE '\\'
+            WHERE """ + NOME_SEM_ACENTO + """
+                    LIKE :padrao ESCAPE '\\'
               AND (c.ativo = true OR :incluirInativos = true)
               AND (:idTag IS NULL OR EXISTS (SELECT t FROM c.tags t WHERE t.id = :idTag))
             """)

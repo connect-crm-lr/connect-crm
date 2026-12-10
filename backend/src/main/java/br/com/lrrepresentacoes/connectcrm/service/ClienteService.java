@@ -14,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -39,7 +40,7 @@ public class ClienteService {
 
     /**
      * Lista em ordem de nome. Sem "incluirInativos", só os ativos (regra 6.5).
-     * A busca procura o texto no nome, sem diferenciar maiúsculas (RF-004);
+     * A busca procura o texto no nome, sem diferenciar maiúsculas e acentos (RF-004);
      * idTag filtra pelos clientes que têm a tag.
      */
     @Transactional(readOnly = true)
@@ -64,11 +65,11 @@ public class ClienteService {
         return PaginaResponse.de(ids, itens);
     }
 
-    // Texto do LIKE sobre o nome em minúsculas; "%" sozinho acha todos.
+    // Texto do LIKE sobre o nome em minúsculas e sem acentos; "%" sozinho acha todos.
     private static String padraoDoNome(String busca) {
         return (busca == null || busca.isBlank())
                 ? "%"
-                : "%" + escaparLike(busca.trim().toLowerCase(Locale.ROOT)) + "%";
+                : "%" + escaparLike(semAcentos(busca.trim())) + "%";
     }
 
     @Transactional(readOnly = true)
@@ -181,6 +182,12 @@ public class ClienteService {
         }
         return "Não é possível desativar o cliente " + nomeCliente + ". Resolva antes: "
                 + String.join(" e ", pendencias) + ".";
+    }
+
+    // "José" -> "jose": a letra acentuada é separada do acento (NFD) e o acento é apagado. Usado nas buscas
+    // de clientes e de pedidos, para o texto digitado ficar como o nome normalizado no banco.
+    static String semAcentos(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     // No LIKE, '%' e '_' são curingas: o texto digitado é escapado para ser procurado literalmente.
