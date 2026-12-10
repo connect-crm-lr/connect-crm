@@ -3,6 +3,8 @@ package br.com.lrrepresentacoes.connectcrm.repository;
 import br.com.lrrepresentacoes.connectcrm.model.EstagioNegociacao;
 import br.com.lrrepresentacoes.connectcrm.model.StatusPedido;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -80,6 +82,8 @@ class DashboardIntegrationTest {
     // CT-RF021-01 e regra 6.2: soma só pedidos do mês, separados em PAGO e EM_ABERTO; cancelado e outro
     // mês ficam fora; o limite final é exclusivo.
     @Test
+    @Tag("regressao")
+    @DisplayName("Regressão #73: soma das vendas do mês no fuso do sistema")
     void somarVendasPorStatusEntre_separaPagoEEmAbertoEIgnoraCanceladosEPedidosForaDoMes() {
         Map<StatusPedido, BigDecimal> antes = somas(INICIO, FIM);
         long qtdAntes = pedidoRepository.contarVendasEntre(INICIO, FIM);

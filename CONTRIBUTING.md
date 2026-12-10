@@ -128,6 +128,7 @@ Quem revisa confere:
 - [ ] O PR faz **só o que a issue pede**, sem mexer em arquivos de outras issues
 - [ ] Segue o modelo de dados (migrations em `backend/src/main/resources/db/migration/`) e as regras do `AGENTS.md`
 - [ ] Os testes passam e as regras de negócio do back têm teste
+- [ ] Se o PR corrige um bug, há um teste de regressão que reproduz o bug (seção 6.1)
 - [ ] Não há arquivo estranho no diff (`.env`, `node_modules`, arquivos criados por engano)
 - [ ] O template do PR está preenchido e o CI está verde
 
@@ -145,6 +146,38 @@ Uma issue só é fechada quando:
 - [ ] o PR foi aprovado e mergeado na `develop`
 - [ ] o autor consegue explicar cada classe e arquivo que criou
 - [ ] o relatório do PR está no Obsidian da equipe
+- [ ] se a issue é um bug, o teste de regressão da seção 6.1 entrou no mesmo PR
+
+### 6.1 Correção de bug: teste de regressão obrigatório
+
+Todo bug corrigido ganha um teste que **reproduz o bug** e fica no repositório para sempre. Como o CI roda todos os testes em cada PR, o mesmo bug não volta sem o CI acusar.
+
+1. **Reproduza antes de corrigir.** Escreva o teste e confirme que ele **falha** com o código atual. Teste que não falha não prova nada.
+2. **Corrija até o teste passar**, sem mudar o que o teste espera.
+3. **Escolha o nível do teste** pelo lugar do bug:
+
+| O bug está em… | Teste | Onde |
+|---|---|---|
+| regra de negócio | unitário do service (JUnit 5 + Mockito) | `backend/src/test/.../service/` |
+| validação, rota ou status HTTP | teste de controller | `backend/src/test/.../controller/` |
+| SQL, transação, fuso horário ou concorrência | teste de integração com o PostgreSQL | `backend/src/test/.../repository/` ou `*IntegrationTest` |
+| fluxo de tela | teste de sistema (Playwright) | `e2e/` |
+
+4. **Identifique o teste** pela issue do bug:
+   - Java: `@Tag("regressao")` e `@DisplayName("Regressão #101: ficha atualiza depois de editar")`.
+   - Playwright: título começando com `Regressão #101:`.
+5. **No PR**, preencha a seção "Teste de regressão" do template com o nome do teste.
+6. **Teste o comportamento**, não detalhes internos: o que a API devolve ou o que o usuário vê. Assim uma refatoração não quebra o teste à toa.
+7. **Quando não cabe teste automatizado** (deploy, configuração externa, processo), marque "Não se aplica" no PR e diga qual verificação impede o problema de voltar (checagem de saúde, script, regra no `AGENTS.md`).
+
+Para rodar só os testes de regressão:
+
+```bash
+cd backend
+./mvnw test -Dgroups=regressao
+cd ../e2e
+npx playwright test --grep "Regressão"
+```
 
 ---
 
