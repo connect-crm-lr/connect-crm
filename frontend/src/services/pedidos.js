@@ -9,6 +9,17 @@ export function listarPedidos({ idCliente, status } = {}) {
   return chamarApi(`/pedidos${query ? `?${query}` : ''}`);
 }
 
+// Uma página do Histórico de vendas. A busca (nome do cliente ou número do pedido) é feita pela API.
+// "pagina" começa em 0; a resposta é { itens, pagina, tamanho, totalItens, totalPaginas }.
+export function listarPedidosPagina({ status, inicio, fim, busca, pagina = 0, tamanho = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(pagina), size: String(tamanho) });
+  if (status) params.set('status', status);
+  if (inicio) params.set('inicio', inicio);
+  if (fim) params.set('fim', fim);
+  if (busca) params.set('busca', busca);
+  return chamarApi(`/pedidos/pagina?${params}`);
+}
+
 // Confirmar pedido: o back valida cliente/tecidos ativos e o saldo, grava pedido e itens e desconta o estoque.
 // "dados": { idCliente, idNegociacao?, formaPagamento, pagoNoAto, itens: [{ idEstoque, metragem }] }.
 // O total e o preço dos itens são calculados pelo back (regra 6.2).
