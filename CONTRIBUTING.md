@@ -119,6 +119,14 @@ Em **implementação nova** ou configuração inicial, nenhuma label de manuten�
    git branch -d sua-branch
 ```
 
+### 4.1 PRs do Dependabot
+
+O Dependabot (`.github/dependabot.yml`) abre toda semana PRs para a `develop` com atualizações de dependências: npm (`frontend/` e `e2e/`), Maven e Docker (`backend/`) e GitHub Actions. Atualizações menores e de correção chegam agrupadas num só PR por ecossistema.
+
+- Trate como qualquer outro PR: **CI verde** e **1 aprovação** de outro integrante, com a mesma revisão da seção 5.
+- Atualização de **versão maior** vem em PR separado: leia as notas de versão e teste a tela ou o fluxo afetado antes de aprovar.
+- PR com CI vermelho não é mergeado; feche-o ou espere a próxima versão do pacote.
+
 ---
 
 ## 5. Revisão de código
