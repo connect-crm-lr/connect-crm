@@ -1,0 +1,82 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "manutenção: preventiva"
+      - "prioridade: baixa"
+    commit-message:
+      prefix: "chore"
+    groups:
+      npm-frontend:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "npm"
+    directory: "/e2e"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "manutenção: preventiva"
+      - "prioridade: baixa"
+    commit-message:
+      prefix: "chore"
+    groups:
+      npm-e2e:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "maven"
+    directory: "/backend"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "manutenção: preventiva"
+      - "prioridade: baixa"
+    commit-message:
+      prefix: "chore"
+    groups:
+      maven-backend:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "manutenção: preventiva"
+      - "prioridade: baixa"
+    commit-message:
+      prefix: "chore"
+    groups:
+      docker-backend:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "manutenção: preventiva"
+      - "prioridade: baixa"
+    commit-message:
+      prefix: "chore"
+    groups:
+      github-actions:
+        update-types:
+          - "minor"
+          - "patch"
