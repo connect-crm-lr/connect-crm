@@ -325,6 +325,10 @@ export default function Empresa() {
           <section style={styles.cartao} aria-label="Logo da empresa">
             <h2 style={styles.secao}>Logo</h2>
             <p style={styles.ajuda}>PNG ou JPEG, até 1 MB e 2000 x 2000 pixels. O fundo transparente é mantido.</p>
+            <p style={styles.ajuda}>
+              Para o PDF do pedido ficar com o fundo limpo, prefira PNG com fundo transparente. O JPEG não tem
+              transparência e aparece com o fundo da imagem.
+            </p>
 
             {!empresaSalva && (
               <p role="note" style={styles.alertInfo}>Salve os dados da empresa primeiro: a logo fica ligada a eles.</p>
