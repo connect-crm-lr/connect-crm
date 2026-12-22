@@ -81,3 +81,13 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expiracao-horas: ${JWT_EXPIRACAO_HORAS:8}
+  # Limite de falhas no POST /auth/login (LoginService). Dois limites na mesma janela: por IP + e-mail e por IP.
+  login-limite:
+    falhas-ip-email: ${LOGIN_LIMITE_FALHAS_IP_EMAIL:5}
+    falhas-ip: ${LOGIN_LIMITE_FALHAS_IP:20}
+    janela-minutos: ${LOGIN_LIMITE_JANELA_MINUTOS:15}
+    # Máximo de chaves guardadas em memória em cada contagem; passou disso, sai a usada há mais tempo.
+    max-chaves: ${LOGIN_LIMITE_MAX_CHAVES:10000}
+    # Cabeçalho com o IP do cliente, escrito pelo proxy. Vazio = usa o endereço da conexão e ignora todos
+    # os cabeçalhos. Atrás do Render, defina com o cabeçalho que o proxy reescreve (ver IpDoCliente).
+    cabecalho-ip: ${LOGIN_LIMITE_CABECALHO_IP:}

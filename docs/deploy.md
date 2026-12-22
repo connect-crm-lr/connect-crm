@@ -84,6 +84,7 @@ Configurar **no painel do Render**, nunca no repositório. As marcadas com *Blue
 | `CORS_ALLOWED_ORIGINS` | `https://connectcrmlr.com.br,https://www.connectcrmlr.com.br,https://connect-crm-front.onrender.com` | *Blueprint.* endereços do front publicado, **sem barra no final**, separados por vírgula. Em produção são as 3 origens do exemplo: o domínio próprio, o `www` e o `.onrender.com` do front (seção 9) |
 | `PORT` | `10000` | o Render define sozinho; sem ela, a API usa 8080 |
 | `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=75` | já vem na imagem (a JVM usa até 75% dos 512 MB); só defina para trocar |
+| `LOGIN_LIMITE_CABECALHO_IP` | `CF-Connecting-IP` | *Blueprint, já com o valor.* cabeçalho de onde a API lê o **IP real** do cliente no limite de tentativas de login (explicação abaixo). **Não deixe vazia em produção** |
 | `JWT_EXPIRACAO_HORAS` | `8` | opcional, quantas horas o login vale; sem ela, 8 |
 | `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` | `connectcrm_app` e a senha dele | **só na etapa 2** (seção 5): usuário da aplicação, sem permissão de alterar a estrutura |
 | `SPRING_FLYWAY_USER` e `SPRING_FLYWAY_PASSWORD` | usuário dono e a senha dele | **só na etapa 2**: o Flyway continua com o dono |
@@ -97,6 +98,12 @@ Configurar **no painel do Render**, nunca no repositório. As marcadas com *Blue
 
   (O Git Bash do Windows já traz o `openssl`.) A saída tem 64 caracteres, acima do mínimo de 32 exigido pela assinatura HS256. Trocar a chave depois desloga todo mundo: os tokens antigos deixam de valer.
 
+- **`LOGIN_LIMITE_CABECALHO_IP` (IP real no limite de login):** a API limita as falhas de `POST /auth/login` (5 por IP + e-mail e 20 por IP, em 15 minutos; `docs/arquitetura-e-infraestrutura.md`, seção 2.11). Atrás do proxy do Render, toda conexão chega à API do endereço do proxy, e o IP do cliente só vem num cabeçalho.
+  - **Por que `CF-Connecting-IP`:** o Render passa pelo Cloudflare, que escreve esse cabeçalho em toda requisição e descarta o valor que o cliente tenha mandado, então ele não pode ser forjado de fora. O `X-Forwarded-For` não serve: o cliente manda o que quiser, e o primeiro valor da lista seria o forjado.
+  - **Se ficar vazia:** a API ignora todos os cabeçalhos e usa o endereço da conexão, que em produção é sempre o do proxy. O limite por IP passa a valer para **todos juntos**: 20 falhas em 15 minutos, de quem for, bloqueiam o login de todo mundo (inclusive o seu). O limite por IP + e-mail continua certo.
+  - **Se estiver com o nome errado ou o cabeçalho não chegar:** a API cai no mesmo comportamento da variável vazia.
+  - **Só defina** onde a API recebe tráfego apenas pelo proxy. Em desenvolvimento local, deixe vazia (o `docker-compose.yml` e o `npm run dev` falam direto com a API).
+  - **Conferir antes de publicar:** no painel do Render, serviço `connect-crm-api` > *Environment*, a variável `LOGIN_LIMITE_CABECALHO_IP` precisa aparecer com o valor `CF-Connecting-IP`. Se o serviço já existia, confira depois da sincronização do Blueprint. Depois do deploy, erre a senha 5 vezes seguidas de um aparelho seu: o log da API mostra "Limite de falhas de login atingido: ip=..." e o IP precisa ser o **seu**, não um endereço do proxy (e o mesmo IP para qualquer pessoa seria sinal de que a variável não está valendo). Depois, entre com a senha certa de outro aparelho ou rede para confirmar que só o seu IP ficou bloqueado.
 - **Neon exige SSL:** por isso o Blueprint usa a URL completa em `SPRING_DATASOURCE_URL`, com `?sslmode=require`, em vez de `POSTGRES_HOST`/`POSTGRES_PORT`/`POSTGRES_DB` (estas servem para o banco local). Usuário e senha continuam em `POSTGRES_USER` e `POSTGRES_PASSWORD`.
 - **Nunca** ativar o perfil `dev` em produção (não defina `SPRING_PROFILES_ACTIVE`). O perfil `dev` grava os dados de teste da `db/dev`.
 - **Health check:** o Render confere `GET /actuator/health/liveness`, que responde sem token e **não consulta o banco**, então a checagem não acorda o Neon. O `GET /actuator/health` continua conferindo o banco (para usuário logado, mostra os componentes). Os outros endpoints do Actuator (`info`, `metrics`, `prometheus`) exigem token.
@@ -190,6 +197,7 @@ O deploy tem **2 etapas**: primeiro tudo roda com o usuário **dono** do banco (
    - `POSTGRES_USER` e `POSTGRES_PASSWORD`: o usuário dono e a senha;
    - `JWT_SECRET`: a chave gerada (seção 3.1);
    - `CORS_ALLOWED_ORIGINS`: qualquer valor por enquanto;
+   - `LOGIN_LIMITE_CABECALHO_IP`: já vem preenchida com `CF-Connecting-IP`; só confira no painel que o valor está lá (seção 3.1);
    - `VITE_API_URL`: o endereço que a API vai ter (`https://connect-crm-api.onrender.com`, se o nome do serviço não mudar). Com o domínio próprio já configurado (seção 9), use `https://api.connectcrmlr.com.br`.
 3. Esperar a API subir. O log mostra o Flyway aplicando as migrations (V1, V2 e V3) e `Started ConnectCrmApplication`. O Render só considera o deploy pronto quando o `GET /actuator/health/liveness` responde 200.
 4. Voltar na API e colocar em `CORS_ALLOWED_ORIGINS` o endereço real do front. O Render reinicia a API.
