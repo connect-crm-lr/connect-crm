@@ -33,6 +33,11 @@ services:
       # Endereço do front publicado, sem barra no final.
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      # Cabeçalho com o IP real do cliente, para o limite de tentativas de login (docs/deploy.md, seção 3.1).
+      # O Render passa pelo Cloudflare, que reescreve o CF-Connecting-IP em toda requisição. Vazio, todos
+      # os acessos pareceriam vir do mesmo IP (o do proxy) e o limite por IP valeria para todo mundo junto.
+      - key: LOGIN_LIMITE_CABECALHO_IP
+        value: CF-Connecting-IP
 
   # ---------- Front-end (Static Site) ----------
   - type: web
