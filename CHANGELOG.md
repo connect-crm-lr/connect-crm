@@ -12,6 +12,9 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 
 ## [Não lançado] 
 
+### Adicionado
+- API: dados da empresa do revendedor (nome, CNPJ, telefone, e-mail, cidade e UF) e logo em PNG ou JPEG de até 1 MB e 2000 x 2000 px, com `GET` e `PUT /empresa` e `POST`, `GET` e `DELETE /empresa/logo`, para o cabeçalho do PDF do pedido ([#161](https://github.com/connect-crm-lr/connect-crm/issues/161)).
+
 ## [1.2.0] - 2026-12-09
 
 ### Adicionado
