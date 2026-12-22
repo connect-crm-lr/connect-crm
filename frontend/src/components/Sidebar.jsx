@@ -9,6 +9,7 @@ import {
   Package,
   FilePlus,
   History,
+  Building2,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -71,6 +72,7 @@ export default function Sidebar({ aberto = false, onFechar = () => {} }) {
     { path: '/estoque', label: 'Estoque', icon: Package },
     { path: '/novo-pedido', label: 'Novo Pedido', icon: FilePlus },
     { path: '/historico-vendas', label: 'Histórico de Vendas', icon: History },
+    { path: '/empresa', label: 'Empresa', icon: Building2 },
   ];
 
   return (
