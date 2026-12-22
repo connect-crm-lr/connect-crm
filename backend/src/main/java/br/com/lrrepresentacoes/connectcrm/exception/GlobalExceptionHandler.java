@@ -82,10 +82,14 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.BAD_REQUEST, "O corpo da requisição está vazio ou mal formatado", request);
     }
 
-    // O limite do multipart (application.yaml) é o da foto do tecido, o único upload do sistema.
+    // O limite do multipart (application.yaml, 2 MB) é o da foto do tecido. A logo da empresa é menor (1 MB),
+    // e o service a confere; um arquivo acima de 2 MB nunca chega nele, então a mensagem se ajusta pela rota.
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErroResponse> arquivoGrande(MaxUploadSizeExceededException ex, HttpServletRequest request) {
-        return resposta(HttpStatusCode.valueOf(422), "A foto pode ter no máximo 2 MB", request);
+        String mensagem = request.getRequestURI().startsWith("/empresa/logo")
+                ? "A logo pode ter no máximo 1 MB"
+                : "A foto pode ter no máximo 2 MB";
+        return resposta(HttpStatusCode.valueOf(422), mensagem, request);
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
