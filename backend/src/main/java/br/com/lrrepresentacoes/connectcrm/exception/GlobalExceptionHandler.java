@@ -60,6 +60,12 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(ParametroInvalidoException.class)
+    public ResponseEntity<ErroResponse> parametroForaDoAceito(ParametroInvalidoException ex,
+                                                              HttpServletRequest request) {
+        return resposta(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ErroResponse> regraNegocio(RegraNegocioException ex, HttpServletRequest request) {
         return resposta(HttpStatusCode.valueOf(422), ex.getMessage(), request);

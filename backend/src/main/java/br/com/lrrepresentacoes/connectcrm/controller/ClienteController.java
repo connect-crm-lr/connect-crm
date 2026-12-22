@@ -2,6 +2,7 @@ package br.com.lrrepresentacoes.connectcrm.controller;
 
 import br.com.lrrepresentacoes.connectcrm.dto.ClienteRequest;
 import br.com.lrrepresentacoes.connectcrm.dto.ClienteResponse;
+import br.com.lrrepresentacoes.connectcrm.dto.PaginaResponse;
 import br.com.lrrepresentacoes.connectcrm.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,17 @@ public class ClienteController {
                                         @RequestParam(name = "tag", required = false) Long idTag,
                                         @RequestParam(name = "inativos", defaultValue = "false") boolean incluirInativos) {
         return clienteService.listar(busca, idTag, incluirInativos);
+    }
+
+    // Mesmos filtros do GET /clientes, uma página por vez.
+    @GetMapping("/pagina")
+    public PaginaResponse<ClienteResponse> listarPagina(
+            @RequestParam(required = false) String busca,
+            @RequestParam(name = "tag", required = false) Long idTag,
+            @RequestParam(name = "inativos", defaultValue = "false") boolean incluirInativos,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return clienteService.listarPagina(busca, idTag, incluirInativos, page, size);
     }
 
     @GetMapping("/{id}")

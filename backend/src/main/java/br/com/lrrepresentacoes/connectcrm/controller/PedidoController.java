@@ -1,5 +1,6 @@
 package br.com.lrrepresentacoes.connectcrm.controller;
 
+import br.com.lrrepresentacoes.connectcrm.dto.PaginaResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.PedidoRequest;
 import br.com.lrrepresentacoes.connectcrm.dto.PedidoResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.TotalPedidosResponse;
@@ -40,6 +41,18 @@ public class PedidoController {
                                        @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate inicio,
                                        @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate fim) {
         return pedidoService.listar(idCliente, status, inicio, fim);
+    }
+
+    // Histórico de vendas paginado, com busca por cliente ou número do pedido.
+    @GetMapping("/pagina")
+    public PaginaResponse<PedidoResponse> listarPagina(
+            @RequestParam(required = false) StatusPedido status,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) String busca,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return pedidoService.listarPagina(status, inicio, fim, busca, page, size);
     }
 
     // Total do histórico de vendas: não conta pedido CANCELADO.

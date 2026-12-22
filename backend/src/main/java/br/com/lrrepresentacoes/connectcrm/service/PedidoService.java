@@ -1,6 +1,7 @@
 package br.com.lrrepresentacoes.connectcrm.service;
 
 import br.com.lrrepresentacoes.connectcrm.dto.ItemPedidoRequest;
+import br.com.lrrepresentacoes.connectcrm.dto.PaginaResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.PedidoRequest;
 import br.com.lrrepresentacoes.connectcrm.dto.PedidoResponse;
 import br.com.lrrepresentacoes.connectcrm.dto.TotalPedidosResponse;
@@ -16,6 +17,7 @@ import br.com.lrrepresentacoes.connectcrm.model.Tecido;
 import br.com.lrrepresentacoes.connectcrm.repository.ClienteRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.EstoqueRepository;
 import br.com.lrrepresentacoes.connectcrm.repository.PedidoRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // Padrão Singleton: bean do Spring, uma única instância na aplicação.
 @Service
@@ -34,6 +38,8 @@ public class PedidoService {
 
     // Mesmo fuso do banco e do Hibernate (AGENTS 4), independente do fuso da JVM.
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+
+    private static final Pattern NUMERO_DE_PEDIDO = Pattern.compile("#?p?-?(\\d+)");
 
     private final PedidoRepository pedidoRepository;
     private final EstoqueRepository estoqueRepository;
@@ -60,6 +66,41 @@ public class PedidoService {
         return pedidoRepository.listar(idCliente, status, comecoDoDia(inicio), comecoDoDiaSeguinte(fim)).stream()
                 .map(PedidoResponse::de)
                 .toList();
+    }
+
+    /**
+     * Histórico de vendas, uma página por vez, mais novos primeiro. Status e período filtram como no
+     * listar; a busca acha pelo nome do cliente (sem diferenciar maiúsculas e acentos) ou pelo número
+     * do pedido (#P-0016, P-16 ou 16). page começa em 0; size vai de 1 a 100.
+     */
+    // Padrão Decorator: a transação só de leitura mantém os dois passos da paginação na mesma sessão.
+    @Transactional(readOnly = true)
+    public PaginaResponse<PedidoResponse> listarPagina(StatusPedido status, LocalDate inicio, LocalDate fim,
+                                                       String busca, int page, int size) {
+        validarPeriodo(inicio, fim);
+        String termo = ClienteService.semAcentos(busca == null ? "" : busca.trim());
+        String padrao = termo.isEmpty() ? null : "%" + ClienteService.escaparLike(termo) + "%";
+        Page<Long> ids = pedidoRepository.buscarIdsDaPagina(status == null ? null : status.name(),
+                comecoDoDia(inicio), comecoDoDiaSeguinte(fim), padrao, numeroDoPedido(termo),
+                Paginacao.de(page, size));
+        // Padrão Iterator: stream() percorre os pedidos da página convertendo cada um.
+        List<PedidoResponse> itens = ids.isEmpty()
+                ? List.of()
+                : pedidoRepository.listarPorIds(ids.getContent()).stream().map(PedidoResponse::de).toList();
+        return PaginaResponse.de(ids, itens);
+    }
+
+    // Número do pedido quando a busca é "16", "#P-0016" ou "p-16"; null quando é outro texto.
+    static Long numeroDoPedido(String termo) {
+        Matcher numero = NUMERO_DE_PEDIDO.matcher(termo);
+        if (!numero.matches()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(numero.group(1));
+        } catch (NumberFormatException grandeDemais) {
+            return -1L; // não existe pedido com esse número; a busca ainda vale para o nome do cliente
+        }
     }
 
     /**

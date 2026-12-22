@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { FileText, Calendar, RefreshCw, Search } from 'lucide-react';
+import Paginacao from '../components/Paginacao';
 import { chamarApi } from '../services/api';
+import { listarPedidosPagina } from '../services/pedidos';
 import './HistoricoVendas.css';
 
 // Histórico de vendas (RF-022): consulta os pedidos por período e status e mostra o total do período.
-// Os dados vêm da API: GET /pedidos?inicio&fim&status (lista) e GET /pedidos/total?inicio&fim&status.
+// Os dados vêm da API: GET /pedidos/pagina (lista, uma página por vez, com a busca por cliente ou número)
+// e GET /pedidos/total?inicio&fim&status.
 // O total não inclui pedido CANCELADO (regra 6.2); o pedido cancelado aparece na lista, com o status.
 
 const STATUS = {
@@ -49,24 +52,6 @@ const dataIso = (data) =>
 
 const contador = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 
-// Busca na própria tela: sem diferenciar maiúsculas nem acentos ("atelie" acha "Ateliê").
-// NFD separa a letra do acento, e \p{M} remove os acentos (marcas combinantes).
-const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
-// A busca vale para o nome do cliente e para o número do pedido.
-// Número aceito como "6", "#P-0006" ou "p-0006" (compara com o id). Outro texto procura no nome
-// e no número formatado ("#p-0006").
-function combinaComBusca(pedido, termo) {
-  const busca = normalizar(termo.trim());
-  if (!busca) return true;
-  const cliente = normalizar(pedido.cliente);
-  const soNumero = busca.match(/^#?p?-?(\d+)$/);
-  if (soNumero) {
-    return Number(soNumero[1]) === pedido.id || cliente.includes(busca);
-  }
-  return cliente.includes(busca) || normalizar(numeroPedido(pedido.id)).includes(busca);
-}
-
 function periodoInicial() {
   const hoje = new Date();
   return {
@@ -92,8 +77,10 @@ export default function HistoricoVendas() {
   const [inicio, setInicio] = useState(() => periodoInicial().inicio);
   const [fim, setFim] = useState(() => periodoInicial().fim);
   const [status, setStatus] = useState('');
-  // Busca por cliente ou número do pedido: filtra só a lista que já veio da API (não chama a API de novo).
+  // Busca por cliente ou número do pedido: o texto digitado vai para a API depois de uma pausa (buscaAplicada).
   const [busca, setBusca] = useState('');
+  const [buscaAplicada, setBuscaAplicada] = useState('');
+  const [pagina, setPagina] = useState(0); // começa em 0, como na API; mudar filtro ou busca volta para 0
   const [tentativa, setTentativa] = useState(0);
   // Resultado da última consulta, com a chave dos filtros a que pertence.
   const [resultado, setResultado] = useState(null);
@@ -101,14 +88,29 @@ export default function HistoricoVendas() {
   // Erro de validação aparece abaixo do campo; com o período inválido, nenhuma consulta é feita.
   const erroPeriodo = inicio && fim && inicio > fim ? 'A data inicial não pode ser depois da data final' : '';
   const filtros = montarFiltros({ inicio, fim, status });
-  const chave = `${filtros}#${tentativa}`;
+  const chave = `${filtros}|${buscaAplicada}|${pagina}#${tentativa}`;
+
+  useEffect(() => {
+    if (busca.trim() === buscaAplicada) return undefined;
+    const espera = setTimeout(() => {
+      setBuscaAplicada(busca.trim());
+      setPagina(0);
+    }, 300);
+    return () => clearTimeout(espera);
+  }, [busca, buscaAplicada]);
 
   useEffect(() => {
     if (erroPeriodo) return undefined;
     let ativo = true;
-    Promise.all([chamarApi(`/pedidos${filtros}`), chamarApi(`/pedidos/total${filtros}`)])
-      .then(([pedidos, total]) => {
-        if (ativo) setResultado({ chave, pedidos, total });
+    Promise.all([
+      listarPedidosPagina({ status, inicio, fim, busca: buscaAplicada, pagina }),
+      chamarApi(`/pedidos/total${filtros}`),
+    ])
+      .then(([lista, total]) => {
+        if (!ativo) return;
+        // A página pedida deixou de existir (a lista encolheu): vai para a última.
+        if (pagina > 0 && pagina >= lista.totalPaginas) setPagina(Math.max(0, lista.totalPaginas - 1));
+        else setResultado({ chave, lista, total });
       })
       .catch((erro) => {
         if (ativo) setResultado({ chave, erro: mensagemDeErro(erro) });
@@ -117,12 +119,12 @@ export default function HistoricoVendas() {
     return () => {
       ativo = false;
     };
-  }, [filtros, chave, erroPeriodo]);
+  }, [filtros, chave, erroPeriodo, status, inicio, fim, buscaAplicada, pagina]);
 
   const atual = !erroPeriodo && resultado?.chave === chave ? resultado : null;
   const carregando = !erroPeriodo && !atual;
-  const pedidosDoPeriodo = atual?.pedidos ?? [];
-  const pedidos = pedidosDoPeriodo.filter((pedido) => combinaComBusca(pedido, busca));
+  const lista = atual?.lista;
+  const pedidos = lista?.itens ?? [];
 
   return (
     <div style={styles.container}>
@@ -155,7 +157,7 @@ export default function HistoricoVendas() {
             type="date"
             value={inicio}
             max={fim || undefined}
-            onChange={(e) => setInicio(e.target.value)}
+            onChange={(e) => { setInicio(e.target.value); setPagina(0); }}
             style={{ ...styles.input, ...(erroPeriodo ? styles.inputErro : {}) }}
             aria-invalid={erroPeriodo ? 'true' : 'false'}
             aria-describedby={erroPeriodo ? 'hist-erro-periodo' : undefined}
@@ -172,7 +174,7 @@ export default function HistoricoVendas() {
             type="date"
             value={fim}
             min={inicio || undefined}
-            onChange={(e) => setFim(e.target.value)}
+            onChange={(e) => { setFim(e.target.value); setPagina(0); }}
             style={{ ...styles.input, ...(erroPeriodo ? styles.inputErro : {}) }}
             aria-invalid={erroPeriodo ? 'true' : 'false'}
           />
@@ -183,7 +185,7 @@ export default function HistoricoVendas() {
           <select
             id="hist-status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => { setStatus(e.target.value); setPagina(0); }}
             style={styles.input}
           >
             <option value="">Todos</option>
@@ -209,7 +211,7 @@ export default function HistoricoVendas() {
         </div>
         <div style={styles.resumoItem}>
           <span style={styles.resumoRotulo}>Na lista</span>
-          <strong className="numero" style={styles.resumoValor}>{atual?.pedidos ? contador(pedidos.length, 'pedido', 'pedidos') : '—'}</strong>
+          <strong className="numero" style={styles.resumoValor}>{lista ? contador(lista.totalItens, 'pedido', 'pedidos') : '—'}</strong>
         </div>
       </section>
 
@@ -280,21 +282,29 @@ export default function HistoricoVendas() {
 
         {carregando && <div style={styles.emptyState}><p>Carregando pedidos…</p></div>}
 
-        {atual?.pedidos && pedidosDoPeriodo.length === 0 && (
+        {lista && lista.totalItens === 0 && !buscaAplicada && (
           <div style={styles.emptyState}>
             <FileText size={32} color="var(--texto-fraco)" />
             <p>Nenhum pedido encontrado para o período e o status selecionados.</p>
           </div>
         )}
 
-        {/* Há pedidos no período, mas nenhum combina com a busca. */}
-        {pedidosDoPeriodo.length > 0 && pedidos.length === 0 && (
+        {lista && lista.totalItens === 0 && buscaAplicada && (
           <div style={styles.emptyState}>
             <FileText size={32} color="var(--texto-fraco)" />
             <p>Nenhum pedido encontrado para a busca.</p>
           </div>
         )}
       </div>
+
+      <Paginacao
+        pagina={pagina}
+        totalPaginas={lista?.totalPaginas ?? 0}
+        totalItens={lista?.totalItens ?? 0}
+        singular="pedido"
+        plural="pedidos"
+        aoMudar={setPagina}
+      />
     </div>
   );
 }

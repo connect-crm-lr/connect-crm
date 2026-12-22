@@ -105,6 +105,38 @@ class ClienteIntegrationTest {
                 .doesNotContain("IT Casa Têxtil Moreno");
     }
 
+    // A busca ignora acentos e maiúsculas nas duas rotas (a lista inteira e a paginada).
+    @Test
+    @DisplayName("Busca de clientes ignora acentos e maiúsculas")
+    void listar_buscaPeloNomeSemDiferenciarAcentos() {
+        clienteService.criar(new ClienteRequest("IT João Confecções", "5562999997777",
+                null, null, "Goiânia", "GO", List.of()));
+        // Nome gravado com o acento decomposto (letra + sinal), como alguns aparelhos enviam.
+        clienteService.criar(new ClienteRequest("IT Jose\u0301 Decomposto", "5562999996666",
+                null, null, "Goiânia", "GO", List.of()));
+        clienteRepository.flush();
+
+        assertBuscaAcha("atelie", "IT Ateliê Bella Noiva");
+        assertBuscaAcha("JOAO", "IT João Confecções");
+        assertBuscaAcha("joão", "IT João Confecções");
+        assertBuscaAcha("confeccoes", "IT João Confecções");
+        assertBuscaAcha("textil", "IT Casa Têxtil Moreno");
+        assertBuscaAcha("ATELIÊ", "IT Ateliê Bella Noiva");
+        assertBuscaAcha("it jose decomposto", "IT Jose\u0301 Decomposto");
+
+        assertThat(clienteService.listar("it nao existe", null, false)).isEmpty();
+        assertThat(clienteService.listarPagina("it nao existe", null, false, 0, 20).totalItens()).isZero();
+    }
+
+    private void assertBuscaAcha(String busca, String nome) {
+        assertThat(clienteService.listar(busca, null, false))
+                .as("lista, busca '%s'", busca).extracting(ClienteResponse::nome).contains(nome);
+        var pagina = clienteService.listarPagina(busca, null, false, 0, 100);
+        assertThat(pagina.itens())
+                .as("página, busca '%s'", busca).extracting(ClienteResponse::nome).contains(nome);
+        assertThat(pagina.totalItens()).as("total, busca '%s'", busca).isPositive();
+    }
+
     // Filtro por tag: só quem tem a tag; as tags do cliente vêm na resposta.
     @Test
     @DisplayName("CT-RF004-01: filtrar por tag traz só os clientes com a tag")

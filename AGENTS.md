@@ -27,6 +27,7 @@ As migrations são a **fonte da verdade do banco**: nomes de tabelas, colunas, t
 3. Alterar só os arquivos da issue. Outros módulos pertencem a outras issues e mexer neles gera conflito.
 4. Quando a issue pedir algo que não está nas migrations, na ERS ou neste arquivo, ou que contradiga uma regra daqui, **confirmar com a equipe antes de implementar**. Decisão de modelagem e de escopo é da equipe.
 5. Testar (teste automatizado e/ou passo a passo manual) e registrar no PR como testar.
+6. **Se a issue é um bug:** primeiro escrever o teste que reproduz o bug e confirmar que ele falha; depois corrigir até passar. O teste leva `@Tag("regressao")` e `@DisplayName("Regressão #<issue>: ...")` (no Playwright, título `Regressão #<issue>: ...`). Detalhes na seção 6.1 do `CONTRIBUTING.md`.
 
 A issue está pronta quando cumpre a definição de pronto do `CONTRIBUTING.md`.
 
@@ -209,6 +210,7 @@ Essas validações ficam no service, porque dependem de outras tabelas.
 - **Back-end:** toda regra de negócio do service tem teste unitário (JUnit 5 + Mockito). Fluxos transacionais também têm teste de integração com o banco.
 - **Front-end:** `npm run lint` e `npm run build` sem erros antes do PR.
 - **CI:** todo PR roda build, testes e lint no GitHub Actions. PR com CI vermelho não é mergeado.
+- **Regressão:** todo bug corrigido ganha um teste que reproduz o bug (`@Tag("regressao")`). PR de correção sem esse teste só entra com a justificativa no template.
 - Comentários explicam a **regra de negócio** ou o motivo de uma decisão, não o óbvio.
 
 ### 8.1 Padrões de projeto

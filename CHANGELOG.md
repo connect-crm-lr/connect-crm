@@ -12,6 +12,15 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 
 ## [Não lançado] 
 
+## [1.2.0] - 2026-12-09
+
+### Adicionado
+- API: paginação no servidor em Clientes e Histórico de pedidos, com `GET /clientes/pagina` e `GET /pedidos/pagina` (este com busca por nome do cliente ou número do pedido). `GET /clientes` e `GET /pedidos` não mudam ([#151](https://github.com/connect-crm-lr/connect-crm/issues/151)).
+- Front-end: Clientes e Histórico de vendas paginados, 20 por vez, com o controle "Anterior" e "Próxima"; a busca do Histórico por cliente ou número do pedido passa a ser feita pela API ([#152](https://github.com/connect-crm-lr/connect-crm/issues/152)).
+
+### Alterado
+- Clientes: a busca por nome passa a ignorar acentos, além de maiúsculas ("atelie" acha "Ateliê"), em `GET /clientes` e `GET /clientes/pagina` ([#153](https://github.com/connect-crm-lr/connect-crm/issues/153)).
+
 ## [1.1.0] - 2026-12-06
 
 ### Adicionado
@@ -95,7 +104,8 @@ Base do repositório: ambiente igual para toda a equipe, esqueletos do back-end 
 - Scripts de backup e restauração do banco para Linux/WSL e PowerShell ([#28](https://github.com/connect-crm-lr/connect-crm/pull/28)).
 - `README.md`, `CHANGELOG.md` e `.gitattributes` da raiz.
 
-[Não lançado]: https://github.com/connect-crm-lr/connect-crm/compare/v1.1.0...develop
+[Não lançado]: https://github.com/connect-crm-lr/connect-crm/compare/v1.2.0...develop
+[1.2.0]: https://github.com/connect-crm-lr/connect-crm/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/connect-crm-lr/connect-crm/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/connect-crm-lr/connect-crm/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/connect-crm-lr/connect-crm/releases/tag/v0.1.0

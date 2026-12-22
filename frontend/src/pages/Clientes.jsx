@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Search, Plus, MessageSquare, X } from 'lucide-react';
 import FichaCliente from '../components/FichaCliente';
+import Paginacao from '../components/Paginacao';
 import { useConfirmacao } from '../components/useConfirmacao';
 import './Clientes.css';
-import { listarClientes, criarCliente, atualizarCliente, reativarCliente } from '../services/clientes';
+import { listarClientesPagina, criarCliente, atualizarCliente, reativarCliente } from '../services/clientes';
 import { listarPedidos } from '../services/pedidos';
 import { listarTags, consultarUsoTag, excluirTag } from '../services/tags';
 import {
@@ -24,7 +25,10 @@ export default function Clientes() {
   const [searchTerm, setSearchTerm] = useState('');
   const [idTagSelecionada, setIdTagSelecionada] = useState(null); // null = "Todos"
   const [mostrarInativos, setMostrarInativos] = useState(false);
-  const [clientes, setClientes] = useState([]);
+  const [pagina, setPagina] = useState(0); // começa em 0, como na API; mudar busca, tag ou inativos volta para 0
+  const [dados, setDados] = useState({ itens: [], totalItens: 0, totalPaginas: 0 });
+  const ultimaConsulta = useRef(0); // só a resposta da consulta mais nova vale
+  const clientes = dados.itens;
   const [comPedidoEmAberto, setComPedidoEmAberto] = useState(new Set()); // ids dos clientes com pedido EM_ABERTO
   const [tags, setTags] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -45,24 +49,32 @@ export default function Clientes() {
 
   const carregarClientes = useCallback(async () => {
     setErro('');
+    const consulta = ++ultimaConsulta.current;
     try {
       // A tarja "Pedido em aberto" é calculada por consulta (regra 6.2): pedidos EM_ABERTO de todos os clientes.
-      const [lista, emAberto] = await Promise.all([
-        listarClientes({
+      const [resposta, emAberto] = await Promise.all([
+        listarClientesPagina({
           busca: searchTerm.trim(),
           idTag: idTagSelecionada,
           incluirInativos: mostrarInativos,
+          pagina,
         }),
         listarPedidos({ status: 'EM_ABERTO' }),
       ]);
-      setClientes(lista);
+      if (consulta !== ultimaConsulta.current) return;
+      // A página pedida deixou de existir (a lista encolheu): vai para a última.
+      if (pagina > 0 && pagina >= resposta.totalPaginas) {
+        setPagina(Math.max(0, resposta.totalPaginas - 1));
+        return;
+      }
+      setDados(resposta);
       setComPedidoEmAberto(new Set(emAberto.map((p) => p.idCliente)));
     } catch (e) {
-      setErro(e.message);
+      if (consulta === ultimaConsulta.current) setErro(e.message);
     } finally {
       setCarregando(false);
     }
-  }, [searchTerm, idTagSelecionada, mostrarInativos]);
+  }, [searchTerm, idTagSelecionada, mostrarInativos, pagina]);
 
   // Tags para o filtro e para as sugestões do modal; recarregadas depois de salvar ou excluir.
   useEffect(() => {
@@ -121,7 +133,10 @@ export default function Clientes() {
       });
       if (!confirmado) return;
       await excluirTag(tag.id);
-      if (idTagSelecionada === tag.id) setIdTagSelecionada(null);
+      if (idTagSelecionada === tag.id) {
+        setIdTagSelecionada(null);
+        setPagina(0);
+      }
       await Promise.all([carregarTags(), carregarClientes()]);
       if (idFicha) setIdFicha(null);
     } catch (e) {
@@ -137,7 +152,7 @@ export default function Clientes() {
         <div style={styles.header}>
           <div>
             <h1 style={styles.title}>Clientes</h1>
-            <p style={styles.subtitle}>{pluralClientes(clientes.length)}</p>
+            <p style={styles.subtitle}>{pluralClientes(dados.totalItens)}</p>
           </div>
           <button className="btn-principal-pagina" style={styles.btnPrimary} onClick={() => setModal({})}>
             <Plus size={18} />
@@ -152,12 +167,12 @@ export default function Clientes() {
               type="text"
               placeholder="Buscar por nome..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPagina(0); }}
               style={styles.searchInput}
             />
           </div>
           <label style={styles.toggle}>
-            <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />
+            <input type="checkbox" checked={mostrarInativos} onChange={(e) => { setMostrarInativos(e.target.checked); setPagina(0); }} />
             Mostrar inativos
           </label>
         </div>
@@ -165,14 +180,14 @@ export default function Clientes() {
         {/* Filtro por tag: "Todos" + uma etiqueta por tag, cada uma com "x" para excluí-la */}
         <div className="filtro-tags" style={styles.tagFilter}>
           <button
-            onClick={() => setIdTagSelecionada(null)}
+            onClick={() => { setIdTagSelecionada(null); setPagina(0); }}
             style={{ ...styles.chip, padding: '0.5rem 0.875rem', ...(idTagSelecionada === null ? styles.chipAtivo : {}) }}
           >
             Todos
           </button>
           {tags.map((tag) => (
             <span key={tag.id} style={{ ...styles.chip, ...(idTagSelecionada === tag.id ? styles.chipAtivo : {}) }}>
-              <button onClick={() => setIdTagSelecionada(tag.id)} style={styles.chipNome}>{tag.nome}</button>
+              <button onClick={() => { setIdTagSelecionada(tag.id); setPagina(0); }} style={styles.chipNome}>{tag.nome}</button>
               <button
                 className="chip-x"
                 onClick={() => handleExcluirTag(tag)}
@@ -265,6 +280,15 @@ export default function Clientes() {
             <p style={styles.emptyState}>Nenhum cliente encontrado.</p>
           )}
         </div>
+
+        <Paginacao
+          pagina={pagina}
+          totalPaginas={dados.totalPaginas}
+          totalItens={dados.totalItens}
+          singular="cliente"
+          plural="clientes"
+          aoMudar={setPagina}
+        />
       </div>
 
       {idFicha && (

@@ -32,6 +32,12 @@ Closes #
 2.
 3.
 
+## Teste de regressão
+<!-- Obrigatório quando o PR corrige um bug (CONTRIBUTING.md, seção 6.1). -->
+- [ ] Teste que reproduz o bug: `NomeDaClasse.nomeDoMetodo` (falhava antes da correção e passa agora)
+- [ ] Não se aplica — o PR não corrige bug
+- [ ] Não cabe teste automatizado — motivo e verificação que impede o problema de voltar:
+
 ## Checklist
 - [ ] A base deste PR é a branch `develop` (exceto release/hotfix)
 - [ ] Os commits seguem o padrão Conventional Commits

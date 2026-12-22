@@ -10,6 +10,16 @@ export function listarClientes({ busca, idTag, incluirInativos = false } = {}) {
   return chamarApi(`/clientes${query ? `?${query}` : ''}`);
 }
 
+// Uma página da tela Clientes, com os mesmos filtros. "pagina" começa em 0. A resposta é
+// { itens, pagina, tamanho, totalItens, totalPaginas }. Quem precisa da lista inteira usa listarClientes.
+export function listarClientesPagina({ busca, idTag, incluirInativos = false, pagina = 0, tamanho = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(pagina), size: String(tamanho) });
+  if (busca) params.set('busca', busca);
+  if (idTag) params.set('tag', String(idTag));
+  if (incluirInativos) params.set('inativos', 'true');
+  return chamarApi(`/clientes/pagina?${params}`);
+}
+
 export function buscarCliente(id) {
   return chamarApi(`/clientes/${id}`);
 }
