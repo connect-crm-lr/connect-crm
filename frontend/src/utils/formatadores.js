@@ -40,6 +40,16 @@ export function formatarDocumento(valor) {
   return d;
 }
 
+// CNPJ com máscara enquanto digita: 00.000.000/0000-00 (a API recebe só os 14 dígitos).
+export function mascararCnpj(valor) {
+  const d = soDigitos(valor).slice(0, 14);
+  return d
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
 // Dinheiro: R$ 34,00. Número do pedido: #P-0000. Metragem: 12,5 m. Datas: dd/mm/aaaa.
 export const formatarDinheiro = (valor) =>
   Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
