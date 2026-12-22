@@ -330,6 +330,7 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Medida | Como é | Onde está |
 |---|---|---|
 | **Autenticação** | login por e-mail e senha; a API devolve um **JWT HS256** assinado com a chave `JWT_SECRET` (mínimo de 32 caracteres; sem ela a API não sobe); toda rota fora da lista pública exige o token | `SecurityConfig.java`, `AuthService.java`; PR [#64](https://github.com/connect-crm-lr/connect-crm/pull/64) |
+| **Limite de tentativas de login** | só as falhas do `POST /auth/login` contam: **5 por IP + e-mail** e **20 por IP**, em 15 minutos. Passou disso, a API responde **429** (formato de erro padrão, com `Retry-After` e a mensagem "Muitas tentativas de login. Tente novamente em alguns minutos."), sem conferir a senha, igual para e-mail que existe e que não existe. Login certo zera o IP + e-mail. Nunca há limite só pelo e-mail, para ninguém trancar o usuário de fora. A contagem fica em memória (uma instância só), com expiração pela janela e no máximo 10.000 chaves por contagem | `LoginService.java`, `LimiteTentativasLogin.java`, `IpDoCliente.java`, `application.yaml`; testes em `LimiteLoginIntegracaoTest` |
 | **Senhas** | BCrypt; a mensagem de recuperação de senha é sempre a mesma, para qualquer e-mail | `AGENTS.md` (seção 6.7) |
 | **Sem sessão e sem CSRF** | API *stateless*, sem cookie de sessão | `SecurityConfig.java` |
 | **CORS** | só as origens da variável `CORS_ALLOWED_ORIGINS` | `CorsConfig.java`, `render.yaml` |
@@ -340,7 +341,11 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | **Banco** | privilégio mínimo e TLS | seção 1.7 |
 | **HTTPS** | terminado pelo Render, com certificado gerenciado | `docs/deploy.md` |
 
-**Limites conhecidos:** o token fica no `localStorage` do navegador (`frontend/src/services/sessao.js`), não há *refresh token*, revogação de token nem limite de tentativas de login, e a recuperação de senha tem só a tela, sem envio de e-mail (RF-002, plano B).
+**Configuração do limite** (variáveis de ambiente, com o padrão entre parênteses): `LOGIN_LIMITE_FALHAS_IP_EMAIL` (5), `LOGIN_LIMITE_FALHAS_IP` (20), `LOGIN_LIMITE_JANELA_MINUTOS` (15), `LOGIN_LIMITE_MAX_CHAVES` (10000) e `LOGIN_LIMITE_CABECALHO_IP` (vazio).
+
+**IP do cliente atrás do proxy.** Padrão (variável vazia): vale só o endereço da conexão e **nenhum cabeçalho é lido**. O `X-Forwarded-For` não serve de fonte, porque o cliente pode mandá-lo com o valor que quiser e o proxy só acrescenta o endereço dele no fim da lista: o primeiro valor é forjável, e trocá-lo zeraria o limite. No Render, porém, todas as conexões chegam do endereço do proxy, e sem o IP real o limite por IP viraria um limite global, que um atacante usaria para trancar todos de fora. Por isso, em produção, `LOGIN_LIMITE_CABECALHO_IP` deve apontar para o cabeçalho que a borda reescreve em toda requisição (o Render passa pelo Cloudflare, que define o `CF-Connecting-IP` e descarta o valor do cliente). Só configure se a API receber tráfego apenas pelo proxy. Valor ausente ou que não seja um IP volta para o endereço da conexão.
+
+**Limites conhecidos:** o token fica no `localStorage` do navegador (`frontend/src/services/sessao.js`), não há *refresh token* nem revogação de token, a contagem de falhas de login se perde quando a API reinicia (fica em memória), e a recuperação de senha tem só a tela, sem envio de e-mail (RF-002, plano B).
 
 ---
 
@@ -355,7 +360,7 @@ A issue previa o front na Vercel, mas ele foi publicado **no Render, como Static
 | Alta disponibilidade, réplicas e cache | **Não existe** | uma instância da API e um banco, nos planos grátis |
 | API oficial do WhatsApp | **Não existe** | fora do MVP; só o link `wa.me` |
 | Recuperação de senha por e-mail | **Não existe** | só a tela (RF-002, plano B) |
-| *Refresh token*, revogação de token e limite de tentativas de login | **Não existe** | fora do escopo do MVP |
+| *Refresh token* e revogação de token | **Não existe** | fora do escopo do MVP |
 
 ---
 

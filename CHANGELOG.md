@@ -12,6 +12,9 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 
 ## [Não lançado] 
 
+### Adicionado
+- Segurança: limite de falhas no `POST /auth/login`, de 5 por IP + e-mail e 20 por IP em 15 minutos; passou disso, a API responde 429 com `Retry-After`. Limites e janela configuráveis por variável de ambiente ([#160](https://github.com/connect-crm-lr/connect-crm/issues/160)).
+
 ## [1.2.0] - 2026-12-09
 
 ### Adicionado
