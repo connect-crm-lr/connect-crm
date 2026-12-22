@@ -12,6 +12,9 @@ Enquanto a versão começa com `0`, o sistema está em desenvolvimento. A `v1.0.
 
 ## [Não lançado] 
 
+### Segurança
+- Front-end: dependências atualizadas e `npm audit` sem vulnerabilidades (`vite`, `react-router`, `eslint` e dependências); Dependabot semanal para npm, Maven, Docker e GitHub Actions, com PRs para a `develop` ([#159](https://github.com/connect-crm-lr/connect-crm/issues/159)).
+
 ## [1.2.0] - 2026-12-09
 
 ### Adicionado
