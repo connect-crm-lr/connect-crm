@@ -231,6 +231,7 @@ Tiradas dos controllers em `backend/src/main/java/br/com/lrrepresentacoes/connec
 | Foto do tecido | `POST /tecidos/{id}/foto` (multipart, campo `arquivo`), `DELETE /tecidos/{id}/foto` | token |
 | Estoque | `GET /estoque` (busca, só estoque baixo), `POST /estoque/entradas`, `GET /estoque/{id}/entradas` | token |
 | Pedidos | `GET /pedidos` (cliente, status, período), `GET /pedidos/pagina` (status, período, busca, page, size), `GET /pedidos/total`, `GET /pedidos/{id}`, `POST /pedidos`, `PATCH /pedidos/{id}/pagar`, `PATCH /pedidos/{id}/cancelar` | token |
+| Empresa | `GET /empresa`, `PUT /empresa`, `POST /empresa/logo` (multipart, campo `arquivo`), `GET /empresa/logo`, `DELETE /empresa/logo` | token |
 | Painel | `GET /dashboard` | token |
 | Saúde | `GET /actuator/health` e `GET /actuator/health/liveness` | públicas |
 | Métricas | `GET /actuator/info`, `/actuator/metrics`, `/actuator/prometheus` | token |
@@ -238,6 +239,63 @@ Tiradas dos controllers em `backend/src/main/java/br/com/lrrepresentacoes/connec
 Erros seguem um formato único (`status`, `erro`, `mensagem`, `caminho`, `dataHora`, `campos`), com `400` para validação, `401` sem login, `404`, `409` para conflito de dados, `422` para regra de negócio e `500` para erro inesperado.
 
 As rotas `/pagina` devolvem uma página por vez (`itens`, `pagina`, `tamanho`, `totalItens`, `totalPaginas`). `page` começa em 0 e `size` vai de 1 a 100 (padrão 20); fora disso, `400`. Em pedidos, a `busca` aceita o nome do cliente (sem diferenciar maiúsculas e acentos) ou o número do pedido (`#P-0016`, `P-16` ou `16`).
+
+### 2.4.1 API da empresa (contrato)
+
+Os dados da empresa do revendedor (nome, CNPJ, contato e logo) saem no cabeçalho do PDF do pedido. Há **uma única empresa** no sistema (single-tenant): `PUT /empresa` cria os dados na primeira vez e altera a mesma linha nas seguintes. As tabelas são `empresa` e `empresa_logo` (migration V5). Todas as rotas exigem `Authorization: Bearer <token>`, inclusive `GET /empresa/logo`: quem mostra a imagem na tela busca o arquivo com o token (`fetch`) e usa um endereço temporário do navegador, porque o `<img>` não envia o cabeçalho.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /empresa` | — | `200` com a empresa |
+| `PUT /empresa` | JSON (abaixo) | `200` com a empresa gravada |
+| `POST /empresa/logo` | `multipart/form-data`, campo `arquivo` | `200` com a empresa, já com `logoAtualizadaEm` novo |
+| `GET /empresa/logo` | — | `200` com os bytes da imagem (`Content-Type: image/png` ou `image/jpeg`, `Cache-Control: private, no-cache`); `404` se não há logo |
+| `DELETE /empresa/logo` | — | `204` sem corpo, também quando não havia logo ou empresa |
+
+**JSON da empresa** (`PUT` envia os seis primeiros campos; `GET`, `PUT` e `POST /empresa/logo` respondem com os sete):
+
+```json
+{
+  "nome": "Empresa Exemplo Ltda",
+  "cnpj": "12345678000199",
+  "telefone": "5562999998888",
+  "email": "contato@exemplo.com.br",
+  "cidade": "Goiânia",
+  "uf": "GO",
+  "logoAtualizadaEm": "2026-12-21T10:30:15"
+}
+```
+
+| Campo | Regra |
+|---|---|
+| `nome` | obrigatório, até 150 caracteres |
+| `cnpj` | opcional; só dígitos, **14** (a máscara é tirada pela API; o dígito verificador não é conferido, como no cliente) |
+| `telefone` | opcional; no padrão do cliente: `55` + DDD + número, 12 ou 13 dígitos; a máscara é tirada pela API |
+| `email` | opcional, e-mail válido, até 150 caracteres |
+| `cidade` | opcional, até 100 caracteres |
+| `uf` | opcional, 2 letras (gravada em maiúsculas) |
+| `logoAtualizadaEm` | só na resposta; `null` sem logo. Muda a cada troca da logo: a tela a usa para saber se há logo e para renovar a prévia |
+
+Campo opcional em branco é gravado como `null`. O `PUT` troca todos os campos de uma vez: o que não vier vira `null` (só `nome` é obrigatório).
+
+**Sem empresa cadastrada**, `GET /empresa` responde `200` com o mesmo JSON e **todos os campos `null`** (nunca `404`), então a tela abre vazia. O PDF do pedido simplesmente omite o que não está cadastrado.
+
+**Logo:** PNG ou JPEG, reconhecida pelos **bytes** do arquivo (o nome e o `Content-Type` enviados não valem), até **1 MB** e até **2000 × 2000 px**. A imagem é guardada exatamente como foi enviada, sem reprocessar: PNG com fundo transparente continua transparente. Enviar outra logo substitui a anterior. A empresa precisa estar cadastrada antes (a logo pertence a ela).
+
+**Erros** (formato único de erro da seção 2.4):
+
+| Situação | Status | `mensagem` |
+|---|---|---|
+| `PUT` com campo inválido | `400` | uma mensagem por campo em `campos` (ex.: "O nome é obrigatório") |
+| Sem login ou token inválido | `401` | — |
+| `GET /empresa/logo` sem logo | `404` | "A empresa não tem logo" |
+| `POST /empresa/logo` sem a parte `arquivo` | `400` | "Envie o arquivo no campo 'arquivo'" |
+| `POST /empresa/logo` sem empresa cadastrada | `422` | "Cadastre os dados da empresa antes de enviar a logo" |
+| Arquivo vazio | `422` | "Envie um arquivo de logo" |
+| PNG/JPEG acima de 1 MB (ou qualquer arquivo acima de 2 MB) | `422` | "A logo pode ter no máximo 1 MB" |
+| Não é PNG nem JPEG (inclui GIF, WebP, SVG) | `422` | "Formato de logo não aceito: envie uma imagem PNG ou JPEG" |
+| Acima de 2000 × 2000 px | `422` | "A logo pode ter no máximo 2000 x 2000 pixels (a sua tem 3000 x 1500)" |
+| Cabeçalho de PNG/JPEG ilegível | `422` | "Não foi possível ler a imagem da logo: envie outro arquivo" |
 
 ## 2.5 Integrações
 

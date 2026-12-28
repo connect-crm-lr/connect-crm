@@ -18,7 +18,8 @@ Este manual é para quem usa o Connect CRM no dia a dia da **LR Representações
 9. [Novo pedido](#9-novo-pedido)
 10. [Marcar pedido como pago ou cancelar](#10-marcar-pedido-como-pago-ou-cancelar)
 11. [Histórico de vendas](#11-histórico-de-vendas)
-12. [Dúvidas frequentes](#12-dúvidas-frequentes)
+12. [Empresa: seus dados e a logo](#12-empresa-seus-dados-e-a-logo)
+13. [Dúvidas frequentes](#13-dúvidas-frequentes)
 
 ---
 
@@ -56,6 +57,7 @@ O menu fica à esquerda e leva a todas as telas. A tela aberta aparece destacada
 | **Estoque** | metros disponíveis de cada tecido em cada cor, e a chegada de mercadoria |
 | **Novo Pedido** | registrar uma venda |
 | **Histórico de Vendas** | pedidos feitos, por período e status |
+| **Empresa** | os dados e a logo da sua empresa, que aparecem no PDF do pedido |
 
 Para sair, clique em **Sair**, no pé do menu.
 
@@ -343,7 +345,30 @@ Para pagar ou cancelar um pedido, use a ficha do cliente (veja a [seção 10](#1
 
 ---
 
-## 12. Dúvidas frequentes
+## 12. Empresa: seus dados e a logo
+
+Na tela **Empresa** você cadastra os dados da sua empresa e a logo. Eles aparecem no cabeçalho do **PDF do pedido**.
+
+### 12.1 Cadastrar os dados
+
+1. Clique em **Empresa** no menu.
+2. Preencha o **Nome** (obrigatório). **CNPJ**, **Telefone** (com DDD), **E-mail**, **Cidade** e **UF** são opcionais: o que ficar em branco não aparece no PDF.
+3. Clique em **Salvar dados**. Para mudar algo depois, edite e salve de novo: os dados são sempre os mesmos, não se cria outra empresa.
+
+### 12.2 Enviar a logo
+
+- A logo só é liberada **depois de salvar os dados** da empresa.
+- Use uma imagem **PNG ou JPEG**, de até **1 MB** e até **2000 x 2000 pixels**.
+- **Dica:** prefira **PNG com fundo transparente**. O JPEG não tem transparência e aparece no PDF com o fundo da imagem.
+
+1. Clique em **Escolher logo** e selecione o arquivo.
+2. Confira a prévia e clique em **Enviar logo**.
+
+Para trocar, clique em **Trocar logo**. Para tirar a logo do PDF, clique em **Remover logo** e confirme.
+
+---
+
+## 13. Dúvidas frequentes
 
 **O WhatsApp não abriu.**
 O navegador pode ter bloqueado a nova aba. Veja se aparece um aviso na barra de endereço e permita as janelas do Connect CRM.

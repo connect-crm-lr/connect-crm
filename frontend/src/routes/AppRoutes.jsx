@@ -11,6 +11,7 @@ import Estoque from '../pages/Estoque';
 import Catalogo from '../pages/Catalogo';
 import NovoPedido from '../pages/NovoPedido';
 import HistoricoVendas from '../pages/HistoricoVendas';
+import Empresa from '../pages/Empresa';
 import { useAuth } from '../hooks/useAuth';
 
 // Rota desconhecida: quem está logado vai ao Dashboard; os demais, ao login. (Quem já está logado e abre
@@ -41,6 +42,7 @@ export default function AppRoutes() {
             <Route path="estoque" element={<Estoque />} />
             <Route path="novo-pedido" element={<NovoPedido />} />
             <Route path="historico-vendas" element={<HistoricoVendas />} />
+            <Route path="empresa" element={<Empresa />} />
           </Route>
         </Route>
 
